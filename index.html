@@ -1949,22 +1949,19 @@
             modal.classList.remove('flex');
         }
 
-        window.onload = async function () {
+                window.onload = async function () {
             showInAppBrowserNotice();
             loadState();
-            teamAccessCode = localStorage.getItem(TEAM_CODE_STORAGE_KEY) || window.prompt('أدخل رمز الفريق المشترك الذي أعددته في Supabase');
-            if (teamAccessCode) {
-                localStorage.setItem(TEAM_CODE_STORAGE_KEY, teamAccessCode.trim());
-                teamAccessCode = teamAccessCode.trim();
-                try {
-                    await refreshRemoteState();
-                } catch (error) {
-                    console.error('تعذر تحميل بيانات الفريق من Supabase:', error);
-                    showToast('تعذر الاتصال ببيانات الفريق. تأكد من إعداد Supabase ورمز الفريق.', 'error');
-                }
-            } else {
-                showToast('بدون رمز الفريق ستبقى البيانات محلية على هذا الجهاز.', 'info');
+            const savedCode = localStorage.getItem(TEAM_CODE_STORAGE_KEY);
+            teamAccessCode = (savedCode && savedCode.trim()) ? savedCode.trim() : 'default_team';
+            localStorage.setItem(TEAM_CODE_STORAGE_KEY, teamAccessCode);
+            try {
+                await refreshRemoteState();
+            } catch (error) {
+                console.error('تعذر تحميل بيانات الفريق من Supabase:', error);
+                showToast('تعذر الاتصال بقاعدة البيانات السحابية حالياً.', 'error');
             }
+            startRemotePolling();
             currentSession.guestAnimalId = pickRandomAnimalId();
             renderHomeScreen();
         };
