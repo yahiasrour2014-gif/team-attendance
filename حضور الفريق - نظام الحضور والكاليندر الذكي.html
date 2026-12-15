@@ -1,0 +1,1814 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="حضور الفريق">
+    <title>حضور الفريق - نظام الحضور والكاليندر التفاعلي</title>
+
+    <!-- أيقونة مدمجة وملف تعريف PWA لدعم التثبيت كاختصار على أندرويد وآيفون -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='28' fill='%230f172a'/%3E%3Cpath d='M30 62 C30 34 90 34 90 62 Z' fill='%23facc15'/%3E%3Crect x='22' y='60' width='76' height='9' rx='4.5' fill='%23eab308'/%3E%3Ccircle cx='60' cy='85' r='16' fill='%23fb923c'/%3E%3C/svg%3E">
+    <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22%D8%AD%D8%B6%D9%88%D8%B1%20%D8%A7%D9%84%D9%81%D8%B1%D9%8A%D9%82%22%2C%22short_name%22%3A%22%D8%AD%D8%B6%D9%88%D8%B1%20%D8%A7%D9%84%D9%81%D8%B1%D9%8A%D9%82%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230f172a%22%2C%22theme_color%22%3A%22%230f172a%22%7D">
+
+    <!-- تحميل خط Cairo و Tailwind CSS -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+        * {
+            font-family: 'Cairo', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: radial-gradient(circle at top, #1e293b 0%, #0f172a 55%, #020617 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.97);
+            backdrop-filter: blur(14px);
+            box-shadow: 0 22px 50px -12px rgba(0, 0, 0, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.75);
+        }
+
+        /* ================= حركة الحيوان العلوي بزي العمل أو البدلة: ذيل وعينان ================= */
+        @keyframes mascotTailWag {
+            0%, 100% { transform: rotate(-16deg); }
+            50% { transform: rotate(22deg); }
+        }
+        @keyframes mascotBlink {
+            0%, 90%, 96%, 100% { transform: scaleY(1); }
+            93% { transform: scaleY(0.08); }
+        }
+        @keyframes mascotFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-4px); }
+        }
+        .mascot-tail {
+            transform-origin: 73px 68px;
+            animation: mascotTailWag 1.3s ease-in-out infinite;
+        }
+        .mascot-eye {
+            transform-origin: center 42px;
+            animation: mascotBlink 3.6s infinite;
+        }
+        .mascot-bob {
+            animation: mascotFloat 2.6s ease-in-out infinite;
+        }
+
+        /* ================= حركة ارتداء زي العمل والخوذة في وسط الشاشة ================= */
+        @keyframes centerStagePop {
+            0% { transform: scale(0.45) translateY(30px); opacity: 0; }
+            70% { transform: scale(1.06) translateY(-4px); opacity: 1; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        @keyframes helmetDropAnim {
+            0% { transform: translateY(-85px) rotate(-20deg) scale(0.8); opacity: 0; }
+            65% { transform: translateY(6px) rotate(4deg) scale(1.05); opacity: 1; }
+            100% { transform: translateY(0) rotate(0deg) scale(1); opacity: 1; }
+        }
+        @keyframes vestPulseAnim {
+            0% { transform: scale(0.75) translateY(15px); opacity: 0; }
+            70% { transform: scale(1.05) translateY(-2px); opacity: 1; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        .center-stage-card {
+            animation: centerStagePop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .helmet-drop {
+            animation: helmetDropAnim 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .vest-snap {
+            animation: vestPulseAnim 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* ================= نبضة الترقية والانفجار الاحتفالي ================= */
+        @keyframes upgradeBounce {
+            0% { transform: scale(1); }
+            35% { transform: scale(1.28) rotate(-6deg); }
+            70% { transform: scale(0.94) rotate(4deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+        .upgrade-pop {
+            animation: upgradeBounce 0.7s ease-out;
+        }
+
+        @keyframes confettiFly {
+            0% { transform: translate(0, 0) scale(1) rotate(0deg); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(0.2) rotate(540deg); opacity: 0; }
+        }
+        .confetti-piece {
+            position: fixed;
+            width: 11px;
+            height: 11px;
+            border-radius: 3px;
+            pointer-events: none;
+            z-index: 9999;
+            animation: confettiFly 1.05s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* ================= مشهد سيارة السافانا والعمال الصغار ================= */
+        @keyframes savanaWheelSpin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .savana-wheel {
+            transform-box: fill-box;
+            transform-origin: center;
+            animation: savanaWheelSpin 0.45s linear infinite;
+        }
+        .savana-wheel-paused {
+            animation-play-state: paused;
+        }
+        @keyframes workerWalkHop {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-5px); }
+        }
+        .mini-worker-walk {
+            animation: workerWalkHop 0.32s ease-in-out infinite;
+        }
+
+        /* ================= حركة الوجه الأسود التعبيري على الشاشة البيضاء ================= */
+        @keyframes blackFacePop {
+            0% { transform: scale(0.6); opacity: 0; }
+            65% { transform: scale(1.08); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .black-face-anim {
+            animation: blackFacePop 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-amber-300 selection:text-slate-900">
+
+    <!-- حاوية الإشعارات العلوية البديلة لـ alert() -->
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] flex flex-col items-center gap-2 w-[92%] max-w-md pointer-events-none"></div>
+
+    <!-- ================= 1. التميمة العلوية المتحركة: حيوان عشوائي بملابس العمل والخوذة منذ البداية ================= -->
+    <header class="pt-4 pb-2 px-4 flex flex-col items-center justify-center relative z-20">
+        <div class="flex items-center gap-2">
+            <div id="top-mascot-wrapper" class="mascot-bob flex flex-col items-center cursor-pointer" onclick="handleTopMascotTap()" title="التميمة المرافقة">
+                <div id="top-mascot-svg" class="drop-shadow-[0_12px_22px_rgba(0,0,0,0.5)]"></div>
+                <div class="mt-1 flex items-center gap-1.5">
+                    <span id="top-mascot-badge" class="bg-slate-800/95 border border-amber-400/50 text-amber-300 text-[11px] font-extrabold px-3 py-0.5 rounded-full shadow">
+                        🪖 عامل الفريق
+                    </span>
+                    <button id="top-mascot-shuffle-btn" type="button" onclick="event.stopPropagation(); shuffleGuestTopMascot();"
+                        class="bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-black px-2.5 py-0.5 rounded-full shadow transition active:scale-95"
+                        title="تبديل الحيوان العشوائي">
+                        🎲 بدّل الحيوان
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ================= 2. الحاوية الرئيسية للتطبيق ================= -->
+    <main id="app-container" class="max-w-2xl mx-auto px-4 pb-12 pt-2 relative z-10"></main>
+
+    <!-- ================= 3. مشهد سيارة السافانا الصغيرة والعمال (بعد كل عملية) ================= -->
+    <div id="savana-overlay" class="fixed inset-0 z-50 hidden bg-gradient-to-b from-sky-300 via-sky-100 to-emerald-100 flex-col justify-between overflow-hidden">
+        <div class="p-6 flex items-center justify-between">
+            <div class="bg-white/90 backdrop-blur px-4 py-2 rounded-2xl shadow font-black text-slate-800 text-sm sm:text-base">
+                🚐 جاري توصيل طاقم العمل إلى الموقع...
+            </div>
+            <div class="w-14 h-14 rounded-full bg-amber-300 shadow-[0_0_35px_#facc15]"></div>
+        </div>
+
+        <div class="relative w-full h-72 flex items-end">
+            <div id="worksite-gate" class="absolute left-2 sm:left-6 bottom-16 z-10 flex flex-col items-center">
+                <div class="bg-amber-500 text-slate-950 font-black text-[11px] px-2.5 py-1 rounded-t-xl border-2 border-slate-900 shadow">
+                    🏗️ موقع العمل
+                </div>
+                <div class="w-24 sm:w-28 h-32 bg-slate-800 border-4 border-slate-900 rounded-t-lg flex items-end justify-center overflow-hidden shadow-2xl">
+                    <div class="w-14 h-24 bg-slate-950 rounded-t-full border-t-4 border-amber-400 flex items-center justify-center">
+                        <span class="text-amber-400 text-xs font-black">دخول</span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="savana-workers-lane" class="absolute bottom-16 left-0 right-0 h-20 pointer-events-none z-20"></div>
+
+            <div id="savana-van" class="absolute bottom-14 z-30 transition-all ease-in-out" style="right: -240px; transition-duration: 1500ms;">
+                <svg width="210" height="96" viewBox="0 0 210 96" class="drop-shadow-xl">
+                    <path d="M 28 22 L 178 22 Q 194 22 196 38 L 198 68 Q 198 76 188 76 L 16 76 Q 8 76 8 66 L 12 46 Q 16 22 28 22 Z" fill="#f8fafc" stroke="#1e293b" stroke-width="3"/>
+                    <rect x="12" y="54" width="184" height="6" fill="#1d4ed8"/>
+                    <rect x="12" y="60" width="184" height="3" fill="#f59e0b"/>
+                    <path d="M 15 44 L 28 27 L 48 27 L 48 44 Z" fill="#38bdf8" stroke="#1e293b" stroke-width="2"/>
+                    <rect x="55" y="27" width="36" height="17" rx="3" fill="#38bdf8" stroke="#1e293b" stroke-width="2"/>
+                    <rect x="97" y="27" width="36" height="17" rx="3" fill="#38bdf8" stroke="#1e293b" stroke-width="2"/>
+                    <rect x="139" y="27" width="42" height="17" rx="3" fill="#38bdf8" stroke="#1e293b" stroke-width="2"/>
+                    <text x="115" y="52" text-anchor="middle" fill="#0f172a" font-size="9" font-weight="900" letter-spacing="1">SAVANA</text>
+                    <rect x="8" y="54" width="6" height="10" rx="2" fill="#fef08a" stroke="#1e293b" stroke-width="1.5"/>
+                    <g class="savana-wheel" id="wheel-front">
+                        <circle cx="44" cy="76" r="14" fill="#0f172a"/>
+                        <circle cx="44" cy="76" r="7" fill="#cbd5e1"/>
+                        <line x1="44" y1="69" x2="44" y2="83" stroke="#475569" stroke-width="2"/>
+                        <line x1="37" y1="76" x2="51" y2="76" stroke="#475569" stroke-width="2"/>
+                    </g>
+                    <g class="savana-wheel" id="wheel-rear">
+                        <circle cx="162" cy="76" r="14" fill="#0f172a"/>
+                        <circle cx="162" cy="76" r="7" fill="#cbd5e1"/>
+                        <line x1="162" y1="69" x2="162" y2="83" stroke="#475569" stroke-width="2"/>
+                        <line x1="155" y1="76" x2="169" y2="76" stroke="#475569" stroke-width="2"/>
+                    </g>
+                </svg>
+            </div>
+
+            <div class="w-full h-16 bg-slate-800 border-t-4 border-slate-600 relative flex items-center">
+                <div class="w-full border-t-4 border-dashed border-amber-300/80"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= 4. الشاشة البيضاء الساكنة والوجه الأسود بدون رأس ================= -->
+    <div id="black-face-overlay" class="fixed inset-0 z-50 hidden bg-white items-center justify-center">
+        <div id="black-face-container" class="black-face-anim flex items-center justify-center"></div>
+    </div>
+
+    <!-- ================= 5. مشهد وسط الشاشة عند دخول العامل: يرتدي ملابس العمل والخوذة ================= -->
+    <div id="center-dressing-overlay" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-md items-center justify-center p-4">
+        <div class="center-stage-card bg-white rounded-3xl p-6 sm:p-8 max-w-sm w-full shadow-2xl text-center border-2 border-amber-400">
+            <span class="inline-block bg-amber-100 text-amber-800 text-xs font-black px-3.5 py-1 rounded-full mb-2">
+                تجهيز العامل للموقع
+            </span>
+            <div id="center-dressing-stage" class="relative h-44 flex items-center justify-center my-1"></div>
+            <h3 id="center-dressing-title" class="text-xl font-black text-slate-900 mt-1">جاري ارتداء زي العمل...</h3>
+            <p id="center-dressing-greeting" class="text-base font-extrabold text-indigo-700 mt-1"></p>
+        </div>
+    </div>
+
+    <!-- ================= 6. نافذة تفاصيل وكاليندر العامل للمدير ================= -->
+    <div id="history-modal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-xl w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden border border-slate-200">
+            <div class="p-5 bg-slate-900 text-white flex items-center justify-between">
+                <div>
+                    <h3 id="history-modal-title" class="text-lg font-black">سجل وكاليندر العامل</h3>
+                    <p id="history-modal-subtitle" class="text-xs text-amber-300 mt-0.5"></p>
+                </div>
+                <button onclick="closeHistoryModal()" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-black flex items-center justify-center">
+                    ✕
+                </button>
+            </div>
+            <div id="history-modal-body" class="p-5 overflow-y-auto space-y-4"></div>
+        </div>
+    </div>
+
+    <script>
+        // ================= 1. التخزين الدائم والتهيئة =================
+        const STORAGE_KEY = 'team_attendance_v6_data';
+
+        let appState = {
+            managers: {},   // { normKey: { name, password, animalId, registeredAt } }
+            employees: {},  // { normKey: { name, phone, animalId, attendanceApproved, totalWorkDays, totalExtraHours, workHistory: [], overtimeHistory: [] } }
+            requests: []    // [{ id, employeeKey, employeeName, type, hours, reason, status, approvedBy, timestamp, dateLabel, dateKey, createdAt }]
+        };
+
+        let currentSession = {
+            role: null,
+            userKey: null,
+            userName: null,
+            view: 'home',
+            guestAnimalId: null
+        };
+
+        const nowDate = new Date();
+        let calendarState = {
+            year: nowDate.getFullYear(),
+            month: nowDate.getMonth(),
+            selectedDateKey: formatDateParts(nowDate).dateKey,
+            managerFilterKey: 'ALL'
+        };
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    appState.managers = parsed.managers || {};
+                    appState.employees = parsed.employees || {};
+                    appState.requests = Array.isArray(parsed.requests) ? parsed.requests : [];
+                }
+            } catch (e) {
+                console.warn('تعذر قراءة البيانات المحفوظة:', e);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                console.warn('تعذر حفظ البيانات:', e);
+            }
+        }
+
+        // ================= 2. أدوات النصوص والتواريخ والترحيب المخصص المحدث =================
+        function normalizeArabic(str) {
+            return (str || '')
+                .trim()
+                .replace(/\s+/g, ' ')
+                .replace(/[أإآ]/g, 'ا')
+                .replace(/ة/g, 'ه')
+                .replace(/ى/g, 'ي')
+                .toLowerCase();
+        }
+
+        function formatDateParts(dateObj = new Date()) {
+            const days = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+            const dayName = days[dateObj.getDay()];
+            const dd = String(dateObj.getDate()).padStart(2, '0');
+            const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const yyyy = dateObj.getFullYear();
+            const timeStr = dateObj.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+            return {
+                dayName,
+                dateStr: `${dd}/${mm}/${yyyy}`,
+                timeStr,
+                fullLabel: `${dayName} ${dd}/${mm}/${yyyy}`,
+                dateKey: `${yyyy}-${mm}-${dd}`
+            };
+        }
+
+        function normalizeDateKey(item) {
+            if (item && item.dateKey && /^\d{4}-\d{2}-\d{2}$/.test(item.dateKey)) {
+                return item.dateKey;
+            }
+            if (item && item.dateLabel) {
+                const m = item.dateLabel.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+                if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+            }
+            return formatDateParts().dateKey;
+        }
+
+        const ALLOWED_MANAGERS = [
+            normalizeArabic('ابو كامل جابر'),
+            normalizeArabic('ابو يزن جابر')
+        ];
+
+        function isAllowedManagerName(rawName) {
+            return ALLOWED_MANAGERS.includes(normalizeArabic(rawName));
+        }
+
+        function areBothManagersRegistered() {
+            return ALLOWED_MANAGERS.every(k => Boolean(appState.managers[k]));
+        }
+
+        // التحيات المخصصة المحدثة بدقة
+        function getCustomGreeting(rawName) {
+            const norm = normalizeArabic(rawName);
+            if (norm === normalizeArabic('محمد خياط')) return 'اهلا ابو سربحان';
+            if (norm === normalizeArabic('عبد الهادي مرار') || norm === normalizeArabic('عبدالهادي مرار')) return 'اهلا كرمبو زبادي';
+            if (norm === normalizeArabic('يامن جابر')) return 'اهلا يا يمامة';
+            if (norm === normalizeArabic('كامل جابر')) return 'اهلا بالعزابي';
+            if (norm === normalizeArabic('عماد جابر')) return 'اي اي بدي قهوة';
+            if (norm === normalizeArabic('مامون جابر') || norm === normalizeArabic('مأمون جابر')) return 'اهلا يا دعبول';
+            if (norm === normalizeArabic('يحيى سرور') || norm === normalizeArabic('يحيي سرور')) return 'الي بدك ياه';
+            if (norm === normalizeArabic('ابو يزن جابر')) return 'احسااااان';
+            if (norm === normalizeArabic('ابو كامل جابر')) return 'أهلاً حضرة المدير أبو كامل جابر 👔';
+            return `أهلاً ${rawName.trim()} 👷`;
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                success: 'bg-emerald-600 text-white border-emerald-400',
+                error: 'bg-rose-600 text-white border-rose-400',
+                info: 'bg-slate-900 text-amber-300 border-slate-700'
+            };
+            const el = document.createElement('div');
+            el.className = `${colors[type] || colors.info} border px-4 py-3 rounded-2xl shadow-2xl font-bold text-xs sm:text-sm text-center transition-all duration-300`;
+            el.textContent = message;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(-10px)';
+                setTimeout(() => el.remove(), 300);
+            }, 3000);
+        }
+
+        // ================= 3. مكتبة 20 حيواناً عشوائياً + التميمة العلوية بملابس العمل منذ البداية =================
+        const TWENTY_ANIMALS = [
+            { id: 'cat', name: 'قطة', emoji: '🐱', fur: '#fb923c', furDark: '#ea580c', inner: '#fed7aa', accent: '#f43f5e' },
+            { id: 'dog', name: 'كلب', emoji: '🐶', fur: '#d97706', furDark: '#92400e', inner: '#fde68a', accent: '#451a03' },
+            { id: 'hedgehog', name: 'قنفذ', emoji: '🦔', fur: '#78350f', furDark: '#451a03', inner: '#fef3c7', accent: '#f59e0b' },
+            { id: 'fox', name: 'ثعلب', emoji: '🦊', fur: '#f97316', furDark: '#c2410c', inner: '#fff7ed', accent: '#1e293b' },
+            { id: 'bear', name: 'دب', emoji: '🐻', fur: '#92400e', furDark: '#78350f', inner: '#fde68a', accent: '#451a03' },
+            { id: 'panda', name: 'باندا', emoji: '🐼', fur: '#f8fafc', furDark: '#1e293b', inner: '#e2e8f0', accent: '#0f172a' },
+            { id: 'koala', name: 'كوالا', emoji: '🐨', fur: '#94a3b8', furDark: '#64748b', inner: '#f1f5f9', accent: '#334155' },
+            { id: 'lion', name: 'أسد', emoji: '🦁', fur: '#fbbf24', furDark: '#b45309', inner: '#fef3c7', accent: '#d97706' },
+            { id: 'tiger', name: 'نمر', emoji: '🐯', fur: '#fb923c', furDark: '#1e293b', inner: '#ffedd5', accent: '#ea580c' },
+            { id: 'owl', name: 'بومة', emoji: '🦉', fur: '#a16207', furDark: '#713f12', inner: '#fef9c3', accent: '#f59e0b' },
+            { id: 'rabbit', name: 'أرنب', emoji: '🐰', fur: '#f1f5f9', furDark: '#cbd5e1', inner: '#fbcfe8', accent: '#f472b6' },
+            { id: 'wolf', name: 'ذئب', emoji: '🐺', fur: '#64748b', furDark: '#334155', inner: '#e2e8f0', accent: '#0f172a' },
+            { id: 'raccoon', name: 'راكون', emoji: '🦝', fur: '#94a3b8', furDark: '#1e293b', inner: '#e2e8f0', accent: '#0f172a' },
+            { id: 'penguin', name: 'بطريق', emoji: '🐧', fur: '#1e293b', furDark: '#0f172a', inner: '#ffffff', accent: '#f97316' },
+            { id: 'elephant', name: 'فيل', emoji: '🐘', fur: '#9ca3af', furDark: '#6b7280', inner: '#e5e7eb', accent: '#4b5563' },
+            { id: 'frog', name: 'ضفدع', emoji: '🐸', fur: '#4ade80', furDark: '#16a34a', inner: '#bbf7d0', accent: '#15803d' },
+            { id: 'monkey', name: 'قرد', emoji: '🐵', fur: '#b45309', furDark: '#78350f', inner: '#fed7aa', accent: '#92400e' },
+            { id: 'deer', name: 'غزال', emoji: '🦌', fur: '#d97706', furDark: '#92400e', inner: '#fef3c7', accent: '#78350f' },
+            { id: 'hamster', name: 'هامستر', emoji: '🐹', fur: '#fbbf24', furDark: '#d97706', inner: '#fef9c3', accent: '#f472b6' },
+            { id: 'otter', name: 'ثعلب الماء', emoji: '🦦', fur: '#854d0e', furDark: '#713f12', inner: '#fef08a', accent: '#422006' }
+        ];
+
+        function pickRandomAnimalId(existingId = null, excludeId = null) {
+            if (existingId && TWENTY_ANIMALS.some(a => a.id === existingId)) return existingId;
+            const pool = excludeId ? TWENTY_ANIMALS.filter(a => a.id !== excludeId) : TWENTY_ANIMALS;
+            return pool[Math.floor(Math.random() * pool.length)].id;
+        }
+
+        function getAnimalById(animalId) {
+            return TWENTY_ANIMALS.find(a => a.id === animalId) || TWENTY_ANIMALS[0];
+        }
+
+        function ensureUserAnimal(record) {
+            if (!record) return pickRandomAnimalId();
+            if (!record.animalId || !TWENTY_ANIMALS.some(a => a.id === record.animalId)) {
+                record.animalId = pickRandomAnimalId();
+            }
+            return record.animalId;
+        }
+
+        function getAnimalHeadSVG(animal, blinkEyes = false) {
+            const hasLongEars = animal.id === 'rabbit';
+            const hasPointedEars = ['cat', 'fox', 'wolf'].includes(animal.id);
+            const hasRoundEars = ['dog', 'hedgehog', 'bear', 'panda', 'koala', 'lion', 'tiger', 'owl', 'raccoon', 'monkey', 'deer', 'hamster', 'otter'].includes(animal.id);
+            const hasTrunk = animal.id === 'elephant';
+            const eyeClass = blinkEyes ? 'mascot-eye' : '';
+
+            let ears = '';
+            if (hasLongEars) {
+                ears = `
+                    <ellipse cx="37" cy="20" rx="6" ry="18" transform="rotate(-10 37 20)" fill="${animal.furDark}"/>
+                    <ellipse cx="37" cy="21" rx="3" ry="13" transform="rotate(-10 37 21)" fill="${animal.inner}"/>
+                    <ellipse cx="63" cy="20" rx="6" ry="18" transform="rotate(10 63 20)" fill="${animal.furDark}"/>
+                    <ellipse cx="63" cy="21" rx="3" ry="13" transform="rotate(10 63 21)" fill="${animal.inner}"/>
+                `;
+            } else if (hasPointedEars) {
+                ears = `
+                    <polygon points="31,37 26,18 43,29" fill="${animal.furDark}"/>
+                    <polygon points="33,35 30,23 40,30" fill="${animal.inner}"/>
+                    <polygon points="69,37 74,18 57,29" fill="${animal.furDark}"/>
+                    <polygon points="67,35 70,23 60,30" fill="${animal.inner}"/>
+                `;
+            } else if (hasRoundEars) {
+                ears = `
+                    <circle cx="32" cy="27" r="8" fill="${animal.furDark}"/>
+                    <circle cx="32" cy="27" r="4.5" fill="${animal.inner}"/>
+                    <circle cx="68" cy="27" r="8" fill="${animal.furDark}"/>
+                    <circle cx="68" cy="27" r="4.5" fill="${animal.inner}"/>
+                `;
+            }
+
+            return `
+                ${animal.id === 'lion' ? `<circle cx="50" cy="43" r="24" fill="#b45309"/>` : ''}
+                ${ears}
+                <circle cx="50" cy="44" r="18" fill="${animal.fur}" stroke="${animal.furDark}" stroke-width="1.5"/>
+                <ellipse cx="50" cy="49" rx="9" ry="6.5" fill="${animal.inner}"/>
+                <g class="${eyeClass}">
+                    <circle cx="43.5" cy="42" r="2.7" fill="#0f172a"/>
+                    <circle cx="56.5" cy="42" r="2.7" fill="#0f172a"/>
+                    <circle cx="42.7" cy="41.2" r="0.9" fill="#ffffff"/>
+                    <circle cx="55.7" cy="41.2" r="0.9" fill="#ffffff"/>
+                </g>
+                ${hasTrunk
+                    ? `<path d="M 50 46 Q 55 54 50 60 Q 46 62 45 58" stroke="${animal.furDark}" stroke-width="4.5" fill="none" stroke-linecap="round"/>`
+                    : `<ellipse cx="50" cy="47.5" rx="3.2" ry="2.2" fill="${animal.accent}"/>
+                       <path d="M 45.5 51.5 Q 50 55.5 54.5 51.5" stroke="#0f172a" stroke-width="1.8" fill="none" stroke-linecap="round"/>`
+                }
+            `;
+        }
+
+        function updateTopMascot() {
+            const svgBox = document.getElementById('top-mascot-svg');
+            const badgeBox = document.getElementById('top-mascot-badge');
+            const shuffleBtn = document.getElementById('top-mascot-shuffle-btn');
+
+            if (!currentSession.guestAnimalId) {
+                currentSession.guestAnimalId = pickRandomAnimalId();
+            }
+
+            let activeAnimalId = currentSession.guestAnimalId;
+            let outfitMode = 'work';
+            let badgeText = '';
+
+            if (currentSession.role === 'manager' && currentSession.userKey) {
+                const mgr = appState.managers[currentSession.userKey];
+                activeAnimalId = ensureUserAnimal(mgr);
+                const an = getAnimalById(activeAnimalId);
+                outfitMode = 'suit';
+                badgeText = `👔 المدير: ${an.emoji} ${an.name} ببدلة`;
+                shuffleBtn.classList.add('hidden');
+            } else if (currentSession.role === 'employee' && currentSession.userKey) {
+                const emp = appState.employees[currentSession.userKey];
+                activeAnimalId = ensureUserAnimal(emp);
+                const an = getAnimalById(activeAnimalId);
+                outfitMode = 'work';
+                badgeText = `🪖 العامل: ${an.emoji} ${an.name} بزي العمل`;
+                shuffleBtn.classList.add('hidden');
+            } else {
+                const an = getAnimalById(activeAnimalId);
+                outfitMode = 'work';
+                badgeText = `🪖 ${an.emoji} ${an.name} بزي العمل`;
+                shuffleBtn.classList.remove('hidden');
+            }
+
+            const animal = getAnimalById(activeAnimalId);
+
+            svgBox.innerHTML = `
+            <svg width="96" height="90" viewBox="0 0 110 100">
+                <path class="mascot-tail" d="M 72 68 Q 96 52 92 34 Q 89 26 83 33 Q 85 48 69 62"
+                    fill="${animal.fur}" stroke="${animal.furDark}" stroke-width="2" stroke-linecap="round"/>
+
+                ${outfitMode === 'suit' ? `
+                    <path d="M 27 89 C 29 61, 71 61, 73 89 Z" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+                    <polygon points="43,62 57,62 50,80" fill="#ffffff"/>
+                    <polygon points="48,62 52,62 53.5,77 50,83 46.5,77" fill="#dc2626"/>
+                ` : `
+                    <path d="M 27 89 C 29 61, 71 61, 73 89 Z" fill="#f97316" stroke="#c2410c" stroke-width="2"/>
+                    <polygon points="43,62 57,62 50,76" fill="#1d4ed8"/>
+                    <rect x="36" y="64" width="5" height="24" fill="#fef08a"/>
+                    <rect x="59" y="64" width="5" height="24" fill="#fef08a"/>
+                    <rect x="30" y="79" width="40" height="4.5" fill="#fef08a"/>
+                `}
+
+                <ellipse cx="39" cy="89" rx="7.5" ry="4.5" fill="${animal.furDark}"/>
+                <ellipse cx="61" cy="89" rx="7.5" ry="4.5" fill="${animal.furDark}"/>
+
+                ${getAnimalHeadSVG(animal, true)}
+
+                ${outfitMode === 'work' ? `
+                    <path d="M 31 35 C 31 15, 69 15, 69 35 Z" fill="#facc15" stroke="#ca8a04" stroke-width="1.6"/>
+                    <rect x="46.5" y="16" width="7" height="17" rx="2.5" fill="#eab308"/>
+                    <rect x="25" y="34" width="50" height="4.5" rx="2.2" fill="#eab308"/>
+                ` : ''}
+            </svg>`;
+
+            badgeBox.textContent = badgeText;
+        }
+
+        function shuffleGuestTopMascot() {
+            if (currentSession.role) return;
+            currentSession.guestAnimalId = pickRandomAnimalId(null, currentSession.guestAnimalId);
+            updateTopMascot();
+            const an = getAnimalById(currentSession.guestAnimalId);
+            showToast(`${an.emoji} تم التبديل إلى ${an.name} بملابس العمل والخوذة!`, 'info');
+        }
+
+        function handleTopMascotTap() {
+            if (!currentSession.role) {
+                shuffleGuestTopMascot();
+            } else {
+                const rec = currentSession.role === 'manager'
+                    ? appState.managers[currentSession.userKey]
+                    : appState.employees[currentSession.userKey];
+                const an = getAnimalById(ensureUserAnimal(rec));
+                showToast(
+                    currentSession.role === 'manager'
+                        ? `${an.emoji} ${an.name} يرتدي البدلة الرسمية في خدمة الإدارة!`
+                        : `${an.emoji} ${an.name} جاهز في موقع العمل بالخوذة والسترة!`,
+                    'info'
+                );
+            }
+        }
+
+        function getManagerAvatarSVG(animalId, size = 82) {
+            const animal = getAnimalById(animalId);
+            return `
+            <svg width="${size}" height="${size}" viewBox="0 0 100 100" class="drop-shadow-md">
+                <circle cx="50" cy="50" r="47" fill="#eef2ff" stroke="#4338ca" stroke-width="3"/>
+                <path d="M 20 94 C 22 69, 78 69, 80 94 Z" fill="#1e293b"/>
+                <polygon points="41,70 59,70 50,89" fill="#ffffff"/>
+                <polygon points="47.5,70 52.5,70 54,86 50,92 46,86" fill="#dc2626"/>
+                ${getAnimalHeadSVG(animal, false)}
+            </svg>`;
+        }
+
+        function getWorkerAvatarSVG(animalId, hasWorkOutfit, size = 88, extraClass = '') {
+            const animal = getAnimalById(animalId);
+            return `
+            <svg width="${size}" height="${size}" viewBox="0 0 100 100" class="drop-shadow-md ${extraClass}">
+                <circle cx="50" cy="50" r="47" fill="${hasWorkOutfit ? '#fef9c3' : '#f1f5f9'}" stroke="${hasWorkOutfit ? '#eab308' : '#94a3b8'}" stroke-width="3"/>
+                ${hasWorkOutfit ? `
+                    <path d="M 20 94 C 22 69, 78 69, 80 94 Z" fill="#f97316"/>
+                    <polygon points="42,70 58,70 50,82" fill="#1d4ed8"/>
+                    <rect x="34" y="71" width="6" height="23" fill="#fef08a"/>
+                    <rect x="60" y="71" width="6" height="23" fill="#fef08a"/>
+                    <rect x="25" y="82" width="50" height="5" fill="#fef08a"/>
+                ` : `
+                    <path d="M 22 94 C 24 71, 76 71, 78 94 Z" fill="#64748b"/>
+                `}
+                ${getAnimalHeadSVG(animal, false)}
+                ${hasWorkOutfit ? `
+                    <path d="M 31 35 C 31 16, 69 16, 69 35 Z" fill="#facc15" stroke="#ca8a04" stroke-width="1.5"/>
+                    <rect x="46.5" y="17" width="7" height="16" rx="2.5" fill="#eab308"/>
+                    <rect x="26" y="34" width="48" height="4.5" rx="2.2" fill="#eab308"/>
+                ` : ''}
+            </svg>`;
+        }
+
+        function triggerCelebrationExplosion(anchorEl = null) {
+            const rect = anchorEl
+                ? anchorEl.getBoundingClientRect()
+                : { left: window.innerWidth / 2, top: window.innerHeight / 2, width: 0, height: 0 };
+            const originX = rect.left + rect.width / 2;
+            const originY = rect.top + rect.height / 2;
+            const palette = ['#facc15', '#f97316', '#10b981', '#3b82f6', '#ec4899', '#a855f7'];
+
+            for (let i = 0; i < 36; i++) {
+                const piece = document.createElement('div');
+                piece.className = 'confetti-piece';
+                const angle = (Math.PI * 2 * i) / 36 + (Math.random() - 0.5) * 0.4;
+                const dist = 65 + Math.random() * 140;
+                piece.style.left = `${originX}px`;
+                piece.style.top = `${originY}px`;
+                piece.style.backgroundColor = palette[i % palette.length];
+                piece.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+                piece.style.setProperty('--ty', `${Math.sin(angle) * dist - 20}px`);
+                document.body.appendChild(piece);
+                setTimeout(() => piece.remove(), 1100);
+            }
+        }
+
+        function playCenterWorkerDressingScene(animalId, greetingText, onComplete) {
+            const overlay = document.getElementById('center-dressing-overlay');
+            const stage = document.getElementById('center-dressing-stage');
+            const titleEl = document.getElementById('center-dressing-title');
+            const greetEl = document.getElementById('center-dressing-greeting');
+            const animal = getAnimalById(animalId);
+
+            greetEl.textContent = greetingText;
+            titleEl.textContent = `${animal.emoji} ${animal.name} يجهّز ملابس العمل...`;
+            stage.innerHTML = getWorkerAvatarSVG(animalId, false, 130);
+
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+
+            setTimeout(() => {
+                titleEl.textContent = `ارتدى ${animal.name} ملابس العمل والخوذة! 🪖`;
+                stage.innerHTML = `
+                    <div class="relative flex items-center justify-center">
+                        ${getWorkerAvatarSVG(animalId, true, 136, 'vest-snap')}
+                        <span class="helmet-drop absolute -top-2 bg-amber-400 text-slate-950 text-xs font-black px-3 py-0.5 rounded-full shadow">
+                            جاهز للشغل
+                        </span>
+                    </div>
+                `;
+                triggerCelebrationExplosion(stage);
+            }, 600);
+
+            setTimeout(() => {
+                overlay.classList.add('hidden');
+                overlay.classList.remove('flex');
+                if (typeof onComplete === 'function') onComplete();
+            }, 1750);
+        }
+
+        // ================= 4. المشاهد السينمائية بعد كل عملية (سيارة السافانا + الوجه الأسود) =================
+        function playPostActionCinematics(afterCallback) {
+            const savanaOverlay = document.getElementById('savana-overlay');
+            const van = document.getElementById('savana-van');
+            const workersLane = document.getElementById('savana-workers-lane');
+            const wheelF = document.getElementById('wheel-front');
+            const wheelR = document.getElementById('wheel-rear');
+
+            workersLane.innerHTML = '';
+            van.style.transition = 'none';
+            van.style.right = '-240px';
+            wheelF.classList.remove('savana-wheel-paused');
+            wheelR.classList.remove('savana-wheel-paused');
+
+            savanaOverlay.classList.remove('hidden');
+            savanaOverlay.classList.add('flex');
+
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    van.style.transition = 'right 1400ms cubic-bezier(0.22, 1, 0.36, 1)';
+                    van.style.right = 'calc(100% - 340px)';
+                });
+            });
+
+            setTimeout(() => {
+                wheelF.classList.add('savana-wheel-paused');
+                wheelR.classList.add('savana-wheel-paused');
+
+                const miniWorkersHTML = [0, 1, 2].map(idx => `
+                    <div id="mini-w-${idx}" class="mini-worker-walk absolute bottom-0 transition-all duration-1000 ease-linear"
+                        style="right: calc(100% - ${250 - idx * 24}px); opacity: 1;">
+                        <svg width="34" height="48" viewBox="0 0 34 48">
+                            <path d="M 8 14 C 8 5, 26 5, 26 14 Z" fill="#facc15"/>
+                            <rect x="6" y="13" width="22" height="3" rx="1.5" fill="#eab308"/>
+                            <circle cx="17" cy="19" r="5.5" fill="#fed7aa"/>
+                            <rect x="10" y="25" width="14" height="14" rx="4" fill="#f97316"/>
+                            <rect x="11" y="39" width="4.5" height="8" rx="2" fill="#1e293b"/>
+                            <rect x="18.5" y="39" width="4.5" height="8" rx="2" fill="#1e293b"/>
+                        </svg>
+                    </div>
+                `).join('');
+                workersLane.innerHTML = miniWorkersHTML;
+
+                setTimeout(() => {
+                    [0, 1, 2].forEach(idx => {
+                        const wEl = document.getElementById(`mini-w-${idx}`);
+                        if (wEl) {
+                            wEl.style.right = 'calc(100% - 62px)';
+                            wEl.style.opacity = '0';
+                        }
+                    });
+                }, 80);
+            }, 1450);
+
+            setTimeout(() => {
+                wheelF.classList.remove('savana-wheel-paused');
+                wheelR.classList.remove('savana-wheel-paused');
+                van.style.transition = 'right 950ms ease-in';
+                van.style.right = 'calc(100% + 260px)';
+            }, 2550);
+
+            setTimeout(() => {
+                savanaOverlay.classList.add('hidden');
+                savanaOverlay.classList.remove('flex');
+                showBlackFaceScreen(afterCallback);
+            }, 3550);
+        }
+
+        function showBlackFaceScreen(afterCallback) {
+            const overlay = document.getElementById('black-face-overlay');
+            const container = document.getElementById('black-face-container');
+
+            const expressions = [
+                `<svg width="170" height="170" viewBox="0 0 160 160">
+                    <path d="M 38 66 Q 52 48 66 66" stroke="#000000" stroke-width="9" fill="none" stroke-linecap="round"/>
+                    <path d="M 94 66 Q 108 48 122 66" stroke="#000000" stroke-width="9" fill="none" stroke-linecap="round"/>
+                    <path d="M 36 88 Q 80 142 124 88 Z" fill="#000000"/>
+                    <path d="M 54 106 Q 80 128 106 106 Q 80 116 54 106 Z" fill="#ffffff"/>
+                </svg>`,
+                `<svg width="170" height="170" viewBox="0 0 160 160">
+                    <circle cx="52" cy="60" r="11" fill="#000000"/>
+                    <circle cx="49" cy="57" r="3" fill="#ffffff"/>
+                    <path d="M 92 60 L 124 60" stroke="#000000" stroke-width="9" stroke-linecap="round"/>
+                    <path d="M 42 94 Q 82 134 122 90" stroke="#000000" stroke-width="9" fill="none" stroke-linecap="round"/>
+                </svg>`,
+                `<svg width="170" height="170" viewBox="0 0 160 160">
+                    <ellipse cx="52" cy="58" rx="9" ry="13" fill="#000000"/>
+                    <ellipse cx="108" cy="58" rx="9" ry="13" fill="#000000"/>
+                    <path d="M 40 90 Q 80 132 120 90" stroke="#000000" stroke-width="10" fill="none" stroke-linecap="round"/>
+                </svg>`
+            ];
+
+            container.innerHTML = expressions[Math.floor(Math.random() * expressions.length)];
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+
+            setTimeout(() => {
+                overlay.classList.add('hidden');
+                overlay.classList.remove('flex');
+                if (typeof afterCallback === 'function') afterCallback();
+            }, 1600);
+        }
+
+        // ================= 5. الشاشة الرئيسية وبوابات الدخول =================
+        function renderHomeScreen() {
+            currentSession.role = null;
+            currentSession.userKey = null;
+            currentSession.userName = null;
+            currentSession.view = 'home';
+            if (!currentSession.guestAnimalId) {
+                currentSession.guestAnimalId = pickRandomAnimalId();
+            }
+            updateTopMascot();
+
+            const bothManagersDone = areBothManagersRegistered();
+            const pendingCount = appState.requests.filter(r => r.status === 'pending').length;
+            const container = document.getElementById('app-container');
+
+            container.innerHTML = `
+            <div class="glass-card rounded-3xl p-6 sm:p-8 text-center space-y-6">
+                <div>
+                    <span class="inline-block bg-amber-100 text-amber-800 text-xs font-extrabold px-3.5 py-1 rounded-full mb-2">
+                        نظام إدارة الدوام والكاليندر الذكي
+                    </span>
+                    <h1 class="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">حضور الفريق</h1>
+                    <p class="text-slate-500 text-sm sm:text-base mt-1.5 font-medium">
+                        اختر بوابة الدخول للمتابعة وتسجيل الحضور أو الساعات الإضافية
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 ${bothManagersDone ? 'max-w-md mx-auto' : 'sm:grid-cols-2'} gap-4 pt-2">
+                    <button onclick="openEmployeeLogin()" class="group bg-gradient-to-br from-blue-600 to-indigo-700 hover:from-blue-500 hover:to-indigo-600 text-white p-6 rounded-2xl shadow-lg shadow-blue-600/25 transition-all transform hover:-translate-y-1 active:scale-98 flex flex-col items-center justify-center gap-3">
+                        <div class="w-16 h-16 rounded-2xl bg-white/15 flex items-center justify-center text-3xl group-hover:scale-110 transition">
+                            👷‍♂️
+                        </div>
+                        <div>
+                            <div class="text-xl font-black">موظف</div>
+                            <div class="text-blue-100 text-xs mt-1">تسجيل الحضور، الساعات الإضافية، والكاليندر</div>
+                        </div>
+                    </button>
+
+                    ${!bothManagersDone ? `
+                    <button onclick="openManagerLogin()" class="group bg-gradient-to-br from-slate-800 to-slate-950 hover:from-slate-700 hover:to-slate-900 text-white p-6 rounded-2xl shadow-lg shadow-slate-900/30 transition-all transform hover:-translate-y-1 active:scale-98 flex flex-col items-center justify-center gap-3 border border-slate-700">
+                        <div class="w-16 h-16 rounded-2xl bg-amber-400/20 flex items-center justify-center text-3xl group-hover:scale-110 transition">
+                            👔
+                        </div>
+                        <div>
+                            <div class="text-xl font-black text-amber-400">مدير</div>
+                            <div class="text-slate-300 text-xs mt-1">مخصص لـ (أبو كامل جابر) و (أبو يزن جابر)</div>
+                        </div>
+                    </button>
+                    ` : ''}
+                </div>
+
+                <div class="pt-4 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+                    <button onclick="copyAppLink()" class="text-indigo-600 hover:text-indigo-800 font-extrabold flex items-center gap-1.5 bg-indigo-50 px-3.5 py-2 rounded-xl transition">
+                        <span>🔗</span> نسخ رابط التطبيق للعمال
+                    </button>
+
+                    ${bothManagersDone ? `
+                    <button onclick="openManagerLogin()" class="text-slate-600 hover:text-slate-900 font-extrabold flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 px-3.5 py-2 rounded-xl transition">
+                        <span>🔐</span> دخول المدراء ${pendingCount > 0 ? `<span class="bg-rose-600 text-white px-2 py-0.5 rounded-full text-[10px]">${pendingCount}</span>` : ''}
+                    </button>
+                    ` : `
+                    <span class="font-semibold text-slate-400">متاح تسجيل مديرين اثنين فقط</span>
+                    `}
+                </div>
+            </div>`;
+        }
+
+        function copyAppLink() {
+            const url = window.location.href;
+            const tempInput = document.createElement('input');
+            tempInput.value = url;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand('copy');
+                showToast('تم نسخ رابط التطبيق بنجاح! أرسله للعمال على واتساب 📲', 'success');
+            } catch (e) {
+                showToast('يمكنك نسخ الرابط من شريط العنوان في الأعلى', 'info');
+            }
+            document.body.removeChild(tempInput);
+        }
+
+        // ================= 6. بوابة المدراء =================
+        function openManagerLogin(prefillName = '', stepMode = 'check_name') {
+            currentSession.view = 'manager_login';
+            const normPreview = normalizeArabic(prefillName);
+            const previewAnimalId = appState.managers[normPreview]?.animalId || currentSession.guestAnimalId || 'lion';
+
+            let subtitle = 'مخصصة حصرياً لـ (ابو كامل جابر) و (ابو يزن جابر)';
+            let buttonText = 'متابعة';
+
+            if (stepMode === 'create_password') {
+                subtitle = `أهلاً ${prefillName}! اختر كلمة مرور خاصة بك لأول مرة`;
+                buttonText = 'حفظ كلمة المرور والدخول';
+            } else if (stepMode === 'enter_password') {
+                subtitle = `مرحباً ${prefillName}! أدخل كلمة المرور الخاصة بك للدخول`;
+                buttonText = 'دخول لوحة الإدارة';
+            }
+
+            const container = document.getElementById('app-container');
+            container.innerHTML = `
+            <div class="glass-card rounded-3xl p-6 sm:p-8 max-w-md mx-auto">
+                <button onclick="renderHomeScreen()" class="text-slate-400 hover:text-slate-700 text-sm font-bold mb-4 flex items-center gap-1">
+                    <span>→</span> رجوع للرئيسية
+                </button>
+                <div class="flex flex-col items-center text-center mb-6">
+                    ${getManagerAvatarSVG(previewAnimalId, 86)}
+                    <h2 class="text-2xl font-black text-slate-900 mt-3">بوابة الإدارة</h2>
+                    <p class="text-slate-500 text-sm mt-1">${subtitle}</p>
+                </div>
+
+                <form onsubmit="submitManagerLogin(event, '${stepMode}')" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-extrabold text-slate-700 mb-1.5">اسم المدير</label>
+                        <input id="mgr-name-input" type="text" required value="${prefillName}" ${stepMode !== 'check_name' ? 'readonly' : ''}
+                            placeholder="اكتب: ابو كامل جابر أو ابو يزن جابر"
+                            class="w-full px-4 py-3.5 rounded-xl border border-slate-300 focus:border-indigo-600 outline-none font-bold text-slate-900 ${stepMode !== 'check_name' ? 'bg-slate-100' : 'bg-white'}">
+                    </div>
+
+                    ${stepMode === 'create_password' ? `
+                        <div>
+                            <label class="block text-xs font-extrabold text-slate-700 mb-1.5">اختر كلمة مرور جديدة</label>
+                            <input id="mgr-pass-new" type="password" required minlength="3" placeholder="أدخل كلمة مرور من اختيارك"
+                                class="w-full px-4 py-3.5 rounded-xl border border-slate-300 focus:border-indigo-600 outline-none font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-extrabold text-slate-700 mb-1.5">تأكيد كلمة المرور</label>
+                            <input id="mgr-pass-confirm" type="password" required minlength="3" placeholder="أعد كتابة كلمة المرور"
+                                class="w-full px-4 py-3.5 rounded-xl border border-slate-300 focus:border-indigo-600 outline-none font-bold">
+                        </div>
+                    ` : ''}
+
+                    ${stepMode === 'enter_password' ? `
+                        <div>
+                            <label class="block text-xs font-extrabold text-slate-700 mb-1.5">كلمة المرور</label>
+                            <input id="mgr-pass-input" type="password" required placeholder="أدخل كلمة المرور الخاصة بك"
+                                class="w-full px-4 py-3.5 rounded-xl border border-slate-300 focus:border-indigo-600 outline-none font-bold">
+                        </div>
+                    ` : ''}
+
+                    <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-amber-400 font-black py-4 rounded-xl shadow-lg transition active:scale-98">
+                        ${buttonText}
+                    </button>
+                </form>
+            </div>`;
+        }
+
+        function submitManagerLogin(e, stepMode) {
+            e.preventDefault();
+            const rawName = document.getElementById('mgr-name-input').value.trim();
+            if (!isAllowedManagerName(rawName)) {
+                showToast('عذراً! الدخول كمدير مسموح فقط لـ (ابو كامل جابر) و (ابو يزن جابر)', 'error');
+                return;
+            }
+
+            const normKey = normalizeArabic(rawName);
+            const existingManager = appState.managers[normKey];
+
+            if (stepMode === 'check_name') {
+                if (existingManager && existingManager.password) {
+                    openManagerLogin(existingManager.name, 'enter_password');
+                } else {
+                    openManagerLogin(rawName, 'create_password');
+                }
+                return;
+            }
+
+            if (stepMode === 'create_password') {
+                const p1 = document.getElementById('mgr-pass-new').value.trim();
+                const p2 = document.getElementById('mgr-pass-confirm').value.trim();
+                if (p1 !== p2) {
+                    showToast('كلمتا المرور غير متطابقتين!', 'error');
+                    return;
+                }
+                const assignedAnimal = pickRandomAnimalId(existingManager?.animalId);
+                appState.managers[normKey] = {
+                    name: rawName,
+                    password: p1,
+                    animalId: assignedAnimal,
+                    registeredAt: Date.now()
+                };
+                saveState();
+
+                currentSession.role = 'manager';
+                currentSession.userKey = normKey;
+                currentSession.userName = rawName;
+                currentSession.view = 'manager_dash';
+                updateTopMascot();
+                showToast(getCustomGreeting(rawName), 'success');
+                renderManagerDashboard();
+                return;
+            }
+
+            if (stepMode === 'enter_password') {
+                const pass = document.getElementById('mgr-pass-input').value.trim();
+                if (!existingManager || pass !== existingManager.password) {
+                    showToast('كلمة المرور غير صحيحة!', 'error');
+                    return;
+                }
+                ensureUserAnimal(existingManager);
+                saveState();
+
+                currentSession.role = 'manager';
+                currentSession.userKey = normKey;
+                currentSession.userName = existingManager.name;
+                currentSession.view = 'manager_dash';
+                updateTopMascot();
+                showToast(getCustomGreeting(existingManager.name), 'success');
+                renderManagerDashboard();
+            }
+        }
+
+        // ================= 7. بوابة الموظفين =================
+        function openEmployeeLogin(prefillName = '', requirePhone = false) {
+            currentSession.view = 'employee_login';
+            const normPreview = normalizeArabic(prefillName);
+            const existingEmp = appState.employees[normPreview];
+            const previewAnimalId = existingEmp?.animalId || currentSession.guestAnimalId || 'cat';
+
+            const container = document.getElementById('app-container');
+            container.innerHTML = `
+            <div class="glass-card rounded-3xl p-6 sm:p-8 max-w-md mx-auto">
+                <button onclick="renderHomeScreen()" class="text-slate-400 hover:text-slate-700 text-sm font-bold mb-4 flex items-center gap-1">
+                    <span>→</span> رجوع للرئيسية
+                </button>
+                <div class="flex flex-col items-center text-center mb-6">
+                    ${getWorkerAvatarSVG(previewAnimalId, true, 86)}
+                    <h2 class="text-2xl font-black text-slate-900 mt-3">بوابة الموظفين</h2>
+                    <p class="text-slate-500 text-sm mt-1">
+                        ${requirePhone ? 'أهلاً بك لأول مرة! أدخل رقم هاتفك وسيتم تعيين حيوان عشوائي بزي العمل لك' : 'أدخل اسمك للدخول إلى حسابك والكاليندر الخاص بك'}
+                    </p>
+                </div>
+
+                <form onsubmit="submitEmployeeLogin(event, ${requirePhone})" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-extrabold text-slate-700 mb-1.5">الاسم الكامل</label>
+                        <input id="emp-name-input" type="text" required value="${prefillName}" ${requirePhone ? 'readonly' : ''}
+                            placeholder="اكتب اسمك هنا..."
+                            class="w-full px-4 py-3.5 rounded-xl border border-slate-300 focus:border-blue-600 outline-none font-bold text-slate-900 ${requirePhone ? 'bg-slate-100' : 'bg-white'}">
+                    </div>
+
+                    ${requirePhone ? `
+                    <div>
+                        <label class="block text-xs font-extrabold text-slate-700 mb-1.5">رقم الهاتف (يُطلب في أول مرة فقط)</label>
+                        <input id="emp-phone-input" type="tel" required placeholder="05XXXXXXXX" dir="ltr"
+                            class="w-full px-4 py-3.5 rounded-xl border border-slate-300 focus:border-blue-600 outline-none font-bold text-slate-900 text-right">
+                    </div>
+                    ` : ''}
+
+                    <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-black py-4 rounded-xl shadow-lg shadow-blue-600/25 transition active:scale-98">
+                        ${requirePhone ? 'حفظ والدخول' : 'دخول'}
+                    </button>
+                </form>
+            </div>`;
+        }
+
+        function submitEmployeeLogin(e, isPhoneStep) {
+            e.preventDefault();
+            const rawName = document.getElementById('emp-name-input').value.trim();
+            if (!rawName) return;
+
+            const normKey = normalizeArabic(rawName);
+            const existingEmp = appState.employees[normKey];
+
+            if (existingEmp) {
+                const assignedAnimal = ensureUserAnimal(existingEmp);
+                saveState();
+
+                currentSession.role = 'employee';
+                currentSession.userKey = normKey;
+                currentSession.userName = existingEmp.name;
+                currentSession.view = 'employee_dash';
+                updateTopMascot();
+
+                playCenterWorkerDressingScene(assignedAnimal, getCustomGreeting(existingEmp.name), () => {
+                    renderEmployeeDashboard();
+                });
+                return;
+            }
+
+            if (!isPhoneStep) {
+                openEmployeeLogin(rawName, true);
+                return;
+            }
+
+            const phone = document.getElementById('emp-phone-input')?.value.trim();
+            if (!phone) {
+                showToast('يرجى إدخال رقم الهاتف للتسجيل لأول مرة', 'error');
+                return;
+            }
+
+            const randomAnimalId = pickRandomAnimalId();
+            appState.employees[normKey] = {
+                name: rawName,
+                phone: phone,
+                animalId: randomAnimalId,
+                attendanceApproved: false,
+                totalWorkDays: 0,
+                totalExtraHours: 0,
+                workHistory: [],
+                overtimeHistory: []
+            };
+            saveState();
+
+            currentSession.role = 'employee';
+            currentSession.userKey = normKey;
+            currentSession.userName = rawName;
+            currentSession.view = 'employee_dash';
+            updateTopMascot();
+
+            playCenterWorkerDressingScene(randomAnimalId, getCustomGreeting(rawName), () => {
+                showToast(`تم تعيين حيوانك اللطيف (${getAnimalById(randomAnimalId).name}) بزي العمل!`, 'success');
+                renderEmployeeDashboard();
+            });
+        }
+
+        // ================= 8. نظام الكاليندر الشهري =================
+        function getWorkerDaySummary(emp, dateKey) {
+            const workItems = (emp.workHistory || []).filter(w => normalizeDateKey(w) === dateKey);
+            const extraItems = (emp.overtimeHistory || []).filter(o => normalizeDateKey(o) === dateKey);
+            const extraHours = extraItems.reduce((sum, item) => sum + (Number(item.hours) || 0), 0);
+            return {
+                worked: workItems.length > 0,
+                extraHours,
+                workItems,
+                extraItems
+            };
+        }
+
+        function buildCalendarHTML({ mode = 'worker', empKey = null }) {
+            const year = calendarState.year;
+            const month = calendarState.month;
+            const monthNames = [
+                'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+                'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+            ];
+            const weekDays = ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
+
+            const firstDayOfMonth = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const todayKey = formatDateParts(new Date()).dateKey;
+
+            const allEmployeesEntries = Object.entries(appState.employees);
+            const targetEmployees = (mode === 'worker' || mode === 'modal')
+                ? allEmployeesEntries.filter(([k]) => k === empKey)
+                : (calendarState.managerFilterKey === 'ALL'
+                    ? allEmployeesEntries
+                    : allEmployeesEntries.filter(([k]) => k === calendarState.managerFilterKey));
+
+            let monthWorkDays = 0;
+            let monthExtraHours = 0;
+            for (let d = 1; d <= daysInMonth; d++) {
+                const key = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                targetEmployees.forEach(([, emp]) => {
+                    const s = getWorkerDaySummary(emp, key);
+                    if (s.worked) monthWorkDays += 1;
+                    monthExtraHours += s.extraHours;
+                });
+            }
+
+            let cellsHTML = '';
+            for (let emptyIdx = 0; emptyIdx < firstDayOfMonth; emptyIdx++) {
+                cellsHTML += `<div class="h-14 sm:h-16 rounded-xl bg-slate-50/60"></div>`;
+            }
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const mm = String(month + 1).padStart(2, '0');
+                const dd = String(day).padStart(2, '0');
+                const dateKey = `${year}-${mm}-${dd}`;
+                const isSelected = calendarState.selectedDateKey === dateKey;
+                const isToday = dateKey === todayKey;
+
+                let dayWorkers = [];
+                let dayExtra = 0;
+                targetEmployees.forEach(([k, emp]) => {
+                    const s = getWorkerDaySummary(emp, dateKey);
+                    if (s.worked) dayWorkers.push({ key: k, emp, extraHours: s.extraHours });
+                    dayExtra += s.extraHours;
+                });
+
+                const hasWork = dayWorkers.length > 0;
+                let cellStyle = 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700';
+                if (hasWork) {
+                    cellStyle = 'bg-emerald-50 hover:bg-emerald-100 border-emerald-300 text-emerald-950';
+                }
+                if (isSelected) {
+                    cellStyle += ' ring-2 ring-indigo-600 border-indigo-600';
+                }
+
+                let badgeHTML = '';
+                if (hasWork) {
+                    const label = (mode === 'manager' && calendarState.managerFilterKey === 'ALL')
+                        ? `${dayWorkers.length} عامل`
+                        : '✓ عمل';
+                    badgeHTML = `
+                    <div class="flex flex-col items-center leading-tight mt-0.5">
+                        <span class="text-[10px] font-black text-emerald-700">${label}</span>
+                        ${dayExtra > 0 ? `<span class="text-[9px] font-extrabold text-indigo-700">+${dayExtra}س</span>` : ''}
+                    </div>`;
+                }
+
+                cellsHTML += `
+                <button type="button" onclick="selectCalendarDate('${dateKey}', '${mode}', '${empKey || ''}')"
+                    class="h-14 sm:h-16 rounded-xl border ${cellStyle} p-1 flex flex-col items-center justify-between transition">
+                    <span class="text-xs font-extrabold ${isToday ? 'bg-indigo-600 text-white w-5 h-5 rounded-full flex items-center justify-center' : ''}">${day}</span>
+                    ${badgeHTML}
+                </button>`;
+            }
+
+            const selectedKey = calendarState.selectedDateKey;
+            let detailsHTML = '';
+            if (mode === 'worker' || mode === 'modal') {
+                const emp = appState.employees[empKey];
+                const s = emp ? getWorkerDaySummary(emp, selectedKey) : { worked: false, extraHours: 0, workItems: [], extraItems: [] };
+                detailsHTML = `
+                <div class="mt-4 bg-slate-50 border border-slate-200 rounded-2xl p-4 text-xs sm:text-sm">
+                    <div class="flex items-center justify-between font-black text-slate-800 mb-1.5">
+                        <span>📌 تفاصيل يوم: <span dir="ltr">${selectedKey}</span></span>
+                        <span class="px-2.5 py-0.5 rounded-full text-xs ${s.worked ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">
+                            ${s.worked ? 'يوم عمل معتمد' : 'لا يوجد دوام'}
+                        </span>
+                    </div>
+                    ${s.worked ? `
+                        <p class="text-slate-600 font-semibold">• وقت الحضور: ${s.workItems[0]?.time || 'معتمد'} (بموافقة: ${s.workItems[0]?.approvedBy || 'الإدارة'})</p>
+                        <p class="text-indigo-700 font-bold mt-1">• الساعات الإضافية في هذا اليوم: ${s.extraHours} ساعة</p>
+                    ` : `
+                        <p class="text-slate-500">لم يُسجَّل يوم عمل معتمد في هذا التاريخ.</p>
+                    `}
+                </div>`;
+            } else {
+                const workedList = [];
+                allEmployeesEntries.forEach(([k, emp]) => {
+                    if (calendarState.managerFilterKey !== 'ALL' && calendarState.managerFilterKey !== k) return;
+                    const s = getWorkerDaySummary(emp, selectedKey);
+                    if (s.worked || s.extraHours > 0) workedList.push({ emp, s });
+                });
+
+                detailsHTML = `
+                <div class="mt-4 bg-slate-50 border border-slate-200 rounded-2xl p-4 text-xs sm:text-sm">
+                    <div class="font-black text-slate-800 mb-2">
+                        📌 العاملون في تاريخ <span dir="ltr">${selectedKey}</span> (${workedList.length})
+                    </div>
+                    ${workedList.length === 0 ? `
+                        <p class="text-slate-500">لا يوجد عمال مسجلون في هذا اليوم.</p>
+                    ` : `
+                        <div class="space-y-2">
+                            ${workedList.map(({ emp, s }) => {
+                                const an = getAnimalById(ensureUserAnimal(emp));
+                                return `
+                                <div class="bg-white border border-slate-200 rounded-xl p-2.5 flex items-center justify-between">
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-xl">${an.emoji}</span>
+                                        <div>
+                                            <span class="font-black text-slate-900">${emp.name}</span>
+                                            <span class="text-[11px] text-slate-500 block">${an.name} • ${s.workItems[0]?.time || ''}</span>
+                                        </div>
+                                    </div>
+                                    <div class="text-left">
+                                        <span class="inline-block bg-emerald-100 text-emerald-800 font-extrabold text-xs px-2.5 py-0.5 rounded-lg">
+                                            ${s.worked ? '✓ يوم عمل' : 'إضافي'}
+                                        </span>
+                                        ${s.extraHours > 0 ? `<span class="block text-xs font-black text-indigo-700 mt-0.5">+${s.extraHours} ساعات</span>` : ''}
+                                    </div>
+                                </div>`;
+                            }).join('')}
+                        </div>
+                    `}
+                </div>`;
+            }
+
+            const filterHTML = mode === 'manager' ? `
+                <div class="mb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <label class="text-xs font-extrabold text-slate-700">تصفية الكاليندر حسب العامل:</label>
+                    <select onchange="changeManagerCalendarFilter(this.value)" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-bold text-slate-800 outline-none">
+                        <option value="ALL" ${calendarState.managerFilterKey === 'ALL' ? 'selected' : ''}>كل العمال (${allEmployeesEntries.length})</option>
+                        ${allEmployeesEntries.map(([k, e]) => {
+                            const an = getAnimalById(ensureUserAnimal(e));
+                            return `<option value="${k}" ${calendarState.managerFilterKey === k ? 'selected' : ''}>${an.emoji} ${e.name}</option>`;
+                        }).join('')}
+                    </select>
+                </div>
+            ` : '';
+
+            return `
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <div>
+                        <h4 class="text-base sm:text-lg font-black text-slate-900">
+                            ${mode === 'manager' ? '🗓️ كاليندر المعلم الشامل لأيام العمل' : '🗓️ الكاليندر الخاص بي (أيام العمل والساعات)'}
+                        </h4>
+                        <p class="text-[11px] sm:text-xs font-bold text-slate-500 mt-0.5">
+                            في ${monthNames[month]} ${year}: <span class="text-emerald-700">${monthWorkDays} يوم عمل</span> • <span class="text-indigo-700">${monthExtraHours} ساعة إضافية</span>
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="shiftCalendarMonth(-1, '${mode}', '${empKey || ''}')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 font-black text-sm">→</button>
+                        <span class="text-xs sm:text-sm font-black px-2 text-slate-800 whitespace-nowrap">${monthNames[month]} ${year}</span>
+                        <button type="button" onclick="shiftCalendarMonth(1, '${mode}', '${empKey || ''}')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 font-black text-sm">←</button>
+                    </div>
+                </div>
+
+                ${filterHTML}
+
+                <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-extrabold text-slate-500 mb-1.5">
+                    ${weekDays.map(d => `<div>${d}</div>`).join('')}
+                </div>
+
+                <div class="grid grid-cols-7 gap-1.5">
+                    ${cellsHTML}
+                </div>
+
+                ${detailsHTML}
+            </div>`;
+        }
+
+        function shiftCalendarMonth(delta, mode, empKey) {
+            const d = new Date(calendarState.year, calendarState.month + delta, 1);
+            calendarState.year = d.getFullYear();
+            calendarState.month = d.getMonth();
+            if (mode === 'worker') renderEmployeeDashboard();
+            else if (mode === 'manager') renderManagerDashboard();
+            else if (mode === 'modal' && empKey) openEmployeeHistoryModal(empKey);
+        }
+
+        function selectCalendarDate(dateKey, mode, empKey) {
+            calendarState.selectedDateKey = dateKey;
+            if (mode === 'worker') renderEmployeeDashboard();
+            else if (mode === 'manager') renderManagerDashboard();
+            else if (mode === 'modal' && empKey) openEmployeeHistoryModal(empKey);
+        }
+
+        function changeManagerCalendarFilter(val) {
+            calendarState.managerFilterKey = val;
+            renderManagerDashboard();
+        }
+
+        // ================= 9. لوحة الموظف =================
+        function renderEmployeeDashboard(triggerExplosionNow = false) {
+            currentSession.view = 'employee_dash';
+            const emp = appState.employees[currentSession.userKey];
+            if (!emp) {
+                renderHomeScreen();
+                return;
+            }
+
+            const animalId = ensureUserAnimal(emp);
+            const animal = getAnimalById(animalId);
+            const greeting = getCustomGreeting(emp.name);
+            const isApproved = emp.attendanceApproved;
+            const totalDays = emp.totalWorkDays || (emp.workHistory ? emp.workHistory.length : 0);
+            const totalExtra = emp.totalExtraHours || 0;
+
+            const myRequests = appState.requests.filter(r => r.employeeKey === currentSession.userKey);
+            const pendingAttendance = myRequests.find(r => r.type === 'attendance' && r.status === 'pending');
+            const pendingOvertime = myRequests.filter(r => r.type === 'overtime' && r.status === 'pending');
+
+            const container = document.getElementById('app-container');
+            container.innerHTML = `
+            <div class="glass-card rounded-3xl p-6 sm:p-8 space-y-6">
+                <div class="flex items-center justify-between border-b border-slate-200/80 pb-4">
+                    <button onclick="renderHomeScreen()" class="text-slate-500 hover:text-slate-800 text-sm font-bold bg-slate-100 hover:bg-slate-200 px-3.5 py-2 rounded-xl transition">
+                        تسجيل خروج
+                    </button>
+                    <span class="text-xs font-bold px-3 py-1.5 rounded-full ${isApproved ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                        ${isApproved ? '✓ الحضور معتمد (خوذة وملابس العمل)' : '⏳ بانتظار اعتماد حضور اليوم'}
+                    </span>
+                </div>
+
+                <div id="worker-profile-card" class="flex flex-col sm:flex-row items-center gap-5 bg-gradient-to-l from-blue-50 to-indigo-50/70 p-5 rounded-2xl border border-blue-100 text-center sm:text-right">
+                    <div class="relative shrink-0">
+                        ${getWorkerAvatarSVG(animalId, isApproved, 96, triggerExplosionNow ? 'upgrade-pop' : '')}
+                        <span class="absolute -bottom-1 right-1/2 translate-x-1/2 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full shadow whitespace-nowrap ${isApproved ? 'bg-amber-400 text-slate-900' : 'bg-slate-800 text-white'}">
+                            ${animal.emoji} ${animal.name} ${isApproved ? '• خوذة وعمل' : ''}
+                        </span>
+                    </div>
+                    <div class="flex-1">
+                        <div class="inline-block bg-white text-indigo-700 font-black text-xl sm:text-2xl px-4 py-2 rounded-2xl shadow-sm border border-indigo-100 mb-2">
+                            ${greeting}
+                        </div>
+                        <p class="text-slate-600 text-sm font-medium">
+                            العامل: <strong class="text-slate-900">${emp.name}</strong> • الهاتف: <span dir="ltr">${emp.phone}</span>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-center">
+                        <span class="text-xs font-bold text-emerald-700 block">أيام عملي المحفوظة</span>
+                        <span class="text-2xl sm:text-3xl font-black text-emerald-900 mt-1 block">${totalDays} <span class="text-sm font-bold">يوم</span></span>
+                    </div>
+                    <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 text-center">
+                        <span class="text-xs font-bold text-indigo-700 block">ساعاتي الإضافية</span>
+                        <span class="text-2xl sm:text-3xl font-black text-indigo-900 mt-1 block">${totalExtra} <span class="text-sm font-bold">ساعة</span></span>
+                    </div>
+                </div>
+
+                ${!isApproved ? `
+                    <div class="bg-white rounded-2xl p-6 border border-slate-200 text-center shadow-sm">
+                        <h3 class="text-lg font-extrabold text-slate-800 mb-2">تسجيل الحضور اليومي</h3>
+                        <p class="text-slate-500 text-sm mb-5">اضغط لإرسال طلب تسجيل حضورك ليتم اعتماده وحفظ يوم العمل في الكاليندر.</p>
+
+                        ${pendingAttendance ? `
+                            <div class="bg-amber-50 border border-amber-300 text-amber-800 p-4 rounded-xl font-bold text-sm">
+                                ⏳ تم إرسال طلب تسجيل حضورك وهو الآن بانتظار موافقة المدير...
+                            </div>
+                        ` : `
+                            <button onclick="requestAttendance()" class="w-full sm:w-auto px-8 py-4 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-lg rounded-2xl shadow-lg shadow-emerald-600/25 transition transform active:scale-95">
+                                📋 طلب تسجيل حضور
+                            </button>
+                        `}
+                    </div>
+                ` : `
+                    <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-lg font-extrabold text-slate-800">⏱️ طلب ساعات إضافية</h3>
+                            <span class="text-xs bg-blue-100 text-blue-800 font-bold px-2.5 py-1 rounded-lg">بإذن المدراء</span>
+                        </div>
+                        <p class="text-slate-500 text-sm mb-4">تم اعتماد حضورك اليوم! يمكنك الآن طلب ساعات عمل إضافية.</p>
+
+                        <form onsubmit="requestOvertime(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">عدد الساعات</label>
+                                <input id="overtime-hours" type="number" min="1" max="12" value="2" required
+                                    class="w-full px-3.5 py-3 rounded-xl border border-slate-300 focus:border-blue-600 outline-none font-bold text-center">
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-bold text-slate-600 mb-1">ملاحظة / سبب العمل الإضافي</label>
+                                <input id="overtime-reason" type="text" placeholder="مثال: إنجاز التشطيبات..."
+                                    class="w-full px-3.5 py-3 rounded-xl border border-slate-300 focus:border-blue-600 outline-none font-medium">
+                            </div>
+                            <div class="sm:col-span-3 mt-1">
+                                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-black py-3.5 rounded-xl shadow-md transition active:scale-98">
+                                    إرسال طلب ساعات إضافية للمدير
+                                </button>
+                            </div>
+                        </form>
+
+                        ${pendingOvertime.length > 0 ? `
+                        <div class="mt-4 bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs font-bold text-amber-800">
+                            ⏳ لديك ${pendingOvertime.length} طلب ساعات إضافية بانتظار موافقة الإدارة.
+                        </div>
+                        ` : ''}
+                    </div>
+                `}
+
+                ${buildCalendarHTML({ mode: 'worker', empKey: currentSession.userKey })}
+            </div>`;
+
+            if (triggerExplosionNow) {
+                setTimeout(() => {
+                    triggerCelebrationExplosion(document.getElementById('worker-profile-card'));
+                }, 120);
+            }
+        }
+
+        function requestAttendance() {
+            const emp = appState.employees[currentSession.userKey];
+            if (!emp) return;
+
+            const { fullLabel, timeStr, dateKey } = formatDateParts();
+            appState.requests.unshift({
+                id: 'req_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                employeeKey: currentSession.userKey,
+                employeeName: emp.name,
+                type: 'attendance',
+                hours: 0,
+                reason: 'تسجيل حضور يومي',
+                status: 'pending',
+                timestamp: timeStr,
+                dateLabel: fullLabel,
+                dateKey: dateKey,
+                createdAt: Date.now()
+            });
+            saveState();
+
+            playPostActionCinematics(() => {
+                showToast('تم إرسال طلب الحضور بنجاح!', 'success');
+                renderEmployeeDashboard();
+            });
+        }
+
+        function requestOvertime(e) {
+            e.preventDefault();
+            const emp = appState.employees[currentSession.userKey];
+            if (!emp || !emp.attendanceApproved) return;
+
+            const hours = parseInt(document.getElementById('overtime-hours').value, 10) || 1;
+            const reason = document.getElementById('overtime-reason').value.trim() || 'عمل إضافي في الموقع';
+            const { fullLabel, timeStr, dateKey } = formatDateParts();
+
+            appState.requests.unshift({
+                id: 'req_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                employeeKey: currentSession.userKey,
+                employeeName: emp.name,
+                type: 'overtime',
+                hours: hours,
+                reason: reason,
+                status: 'pending',
+                timestamp: timeStr,
+                dateLabel: fullLabel,
+                dateKey: dateKey,
+                createdAt: Date.now()
+            });
+            saveState();
+
+            playPostActionCinematics(() => {
+                showToast('تم إرسال طلب الساعات الإضافية للإدارة!', 'success');
+                renderEmployeeDashboard();
+            });
+        }
+
+        // ================= 10. لوحة المدير =================
+        function renderManagerDashboard(upgradedEmployeeKey = null) {
+            currentSession.view = 'manager_dash';
+            const pendingRequests = appState.requests.filter(r => r.status === 'pending');
+            const employeesList = Object.entries(appState.employees);
+            const { fullLabel } = formatDateParts();
+
+            const mgrRecord = appState.managers[currentSession.userKey] || {};
+            const mgrAnimalId = ensureUserAnimal(mgrRecord);
+            const mgrAnimal = getAnimalById(mgrAnimalId);
+            const mgrGreeting = getCustomGreeting(currentSession.userName);
+
+            const container = document.getElementById('app-container');
+            container.innerHTML = `
+            <div class="space-y-6">
+                <div class="glass-card rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div class="flex items-center gap-4">
+                        <div class="relative shrink-0">
+                            ${getManagerAvatarSVG(mgrAnimalId, 82)}
+                            <span class="absolute -bottom-1 right-1/2 translate-x-1/2 text-[10px] font-extrabold bg-indigo-900 text-amber-300 px-2 py-0.5 rounded-full whitespace-nowrap">
+                                👔 ${mgrAnimal.name} ببدلة
+                            </span>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-xs font-extrabold bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full">لوحة الإدارة</span>
+                                <span class="text-xs font-bold text-slate-500">📅 ${fullLabel}</span>
+                            </div>
+                            <h2 class="text-xl sm:text-2xl font-black text-slate-900 mt-1">${mgrGreeting}</h2>
+                            <p class="text-slate-500 text-xs sm:text-sm">${currentSession.userName} • إدارة الطلبات والكاليندر الشهري</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 flex-wrap justify-center">
+                        <button onclick="copyAppLink()" class="text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-3.5 py-2 rounded-xl transition">
+                            🔗 رابط العمال
+                        </button>
+                        <button onclick="renderHomeScreen()" class="text-xs font-bold text-slate-500 hover:text-rose-600 bg-slate-100 hover:bg-rose-50 px-3.5 py-2 rounded-xl transition">
+                            خروج
+                        </button>
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-3xl p-5 sm:p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg sm:text-xl font-black text-slate-800 flex items-center gap-2">
+                            <span>🔔 الطلبات المعلقة</span>
+                            <span class="bg-rose-600 text-white text-xs font-black px-2.5 py-0.5 rounded-full">${pendingRequests.length}</span>
+                        </h3>
+                    </div>
+
+                    ${pendingRequests.length === 0 ? `
+                        <div class="bg-slate-50 border border-dashed border-slate-300 rounded-2xl p-8 text-center text-slate-500 font-medium">
+                            لا توجد طلبات معلقة حالياً. 👍
+                        </div>
+                    ` : `
+                        <div class="space-y-3">
+                            ${pendingRequests.map(req => {
+                                const emp = appState.employees[req.employeeKey];
+                                const empAnimalId = ensureUserAnimal(emp || {});
+                                const isAtt = req.type === 'attendance';
+                                return `
+                                <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                                    <div class="flex items-center gap-3.5">
+                                        ${getWorkerAvatarSVG(empAnimalId, Boolean(emp?.attendanceApproved), 64)}
+                                        <div>
+                                            <div class="flex items-center gap-2 flex-wrap">
+                                                <span class="font-black text-slate-900 text-base">${req.employeeName}</span>
+                                                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${isAtt ? 'bg-blue-100 text-blue-800' : 'bg-purple-100 text-purple-800'}">
+                                                    ${isAtt ? 'طلب تسجيل حضور (+1 يوم عمل)' : `ساعات إضافية (+${req.hours} س)`}
+                                                </span>
+                                            </div>
+                                            <p class="text-slate-500 text-xs mt-1">${req.reason} • ${req.dateLabel || ''} (${req.timestamp})</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-2 w-full sm:w-auto">
+                                        <button onclick="handleManagerDecision('${req.id}', 'approved')" class="flex-1 sm:flex-initial bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-2.5 rounded-xl shadow transition active:scale-95">
+                                            ✓ موافقة
+                                        </button>
+                                        <button onclick="handleManagerDecision('${req.id}', 'rejected')" class="flex-1 sm:flex-initial bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold px-4 py-2.5 rounded-xl transition active:scale-95">
+                                            ✕ رفض
+                                        </button>
+                                    </div>
+                                </div>`;
+                            }).join('')}
+                        </div>
+                    `}
+                </div>
+
+                <div class="glass-card rounded-3xl p-5 sm:p-6">
+                    ${buildCalendarHTML({ mode: 'manager' })}
+                </div>
+
+                <div class="glass-card rounded-3xl p-5 sm:p-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                        <h3 class="text-lg sm:text-xl font-black text-slate-800">🐾 طاقم العمل وأيام العمل (${employeesList.length})</h3>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <button onclick="exportWhatsAppReport()" class="text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl shadow-sm transition active:scale-95">
+                                📲 نسخ تقرير الواتساب
+                            </button>
+                            <button onclick="startNewWorkDay()" class="text-xs font-extrabold bg-slate-800 hover:bg-slate-900 text-amber-400 px-3.5 py-2 rounded-xl shadow-sm transition active:scale-95">
+                                🔄 بدء يوم جديد
+                            </button>
+                        </div>
+                    </div>
+
+                    ${employeesList.length === 0 ? `
+                        <p class="text-slate-500 text-sm text-center py-6 bg-slate-50 rounded-2xl">لم يقم أي موظف بتسجيل الدخول بعد.</p>
+                    ` : `
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            ${employeesList.map(([key, emp]) => {
+                                const isJustUpgraded = upgradedEmployeeKey === key;
+                                const daysCount = emp.totalWorkDays || (emp.workHistory ? emp.workHistory.length : 0);
+                                const extraHoursCount = emp.totalExtraHours || 0;
+                                const empAnimalId = ensureUserAnimal(emp);
+                                const empAnimal = getAnimalById(empAnimalId);
+                                return `
+                                <div id="emp-card-${key}" class="bg-white border ${emp.attendanceApproved ? 'border-amber-400 bg-amber-50/20' : 'border-slate-200'} rounded-2xl p-4 flex flex-col justify-between gap-3 shadow-sm transition-all">
+                                    <div class="flex items-center gap-3.5">
+                                        <div class="shrink-0">
+                                            ${getWorkerAvatarSVG(empAnimalId, emp.attendanceApproved, 76, isJustUpgraded ? 'upgrade-pop' : '')}
+                                        </div>
+                                        <div class="flex-1 min-w-0">
+                                            <h4 class="font-black text-slate-900 text-base truncate">${emp.name}</h4>
+                                            <p class="text-xs text-slate-500 mt-0.5">${empAnimal.emoji} ${empAnimal.name} • <span dir="ltr">${emp.phone}</span></p>
+                                            <div class="mt-2 flex flex-wrap gap-1.5">
+                                                ${emp.attendanceApproved ? `
+                                                    <span class="text-[11px] font-extrabold bg-amber-400 text-slate-900 px-2.5 py-0.5 rounded-full">
+                                                        🪖 حاضر اليوم (خوذة)
+                                                    </span>
+                                                ` : `
+                                                    <span class="text-[11px] font-bold bg-slate-200 text-slate-700 px-2.5 py-0.5 rounded-full">
+                                                        ⏳ بانتظار حضور اليوم
+                                                    </span>
+                                                `}
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                                        <div class="flex items-center gap-2 text-xs font-extrabold">
+                                            <span class="bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-lg">📅 ${daysCount} يوم</span>
+                                            <span class="bg-indigo-100 text-indigo-800 px-2.5 py-1 rounded-lg">⏱️ ${extraHoursCount} س</span>
+                                        </div>
+                                        <button onclick="openEmployeeHistoryModal('${key}')" class="text-xs font-extrabold text-slate-700 hover:text-indigo-700 bg-slate-100 hover:bg-indigo-50 px-3 py-1.5 rounded-lg transition">
+                                            📋 سجل وكاليندر العامل
+                                        </button>
+                                    </div>
+                                </div>`;
+                            }).join('')}
+                        </div>
+                    `}
+                </div>
+            </div>`;
+
+            if (upgradedEmployeeKey) {
+                setTimeout(() => {
+                    triggerCelebrationExplosion(document.getElementById(`emp-card-${upgradedEmployeeKey}`));
+                }, 120);
+            }
+        }
+
+        function handleManagerDecision(reqId, decision) {
+            const req = appState.requests.find(r => r.id === reqId);
+            if (!req) return;
+
+            const emp = appState.employees[req.employeeKey];
+            const { fullLabel, timeStr, dateKey } = formatDateParts();
+
+            req.status = decision;
+            req.approvedBy = currentSession.userName;
+
+            let upgradedKey = null;
+
+            if (decision === 'approved' && emp) {
+                ensureUserAnimal(emp);
+                if (req.type === 'attendance') {
+                    const workHistory = Array.isArray(emp.workHistory) ? [...emp.workHistory] : [];
+                    workHistory.unshift({
+                        dateLabel: req.dateLabel || fullLabel,
+                        dateKey: req.dateKey || dateKey,
+                        time: timeStr,
+                        approvedBy: currentSession.userName
+                    });
+                    emp.attendanceApproved = true;
+                    emp.workHistory = workHistory;
+                    emp.totalWorkDays = workHistory.length;
+                    upgradedKey = req.employeeKey;
+                } else if (req.type === 'overtime') {
+                    const overtimeHistory = Array.isArray(emp.overtimeHistory) ? [...emp.overtimeHistory] : [];
+                    overtimeHistory.unshift({
+                        hours: req.hours || 0,
+                        reason: req.reason || 'عمل إضافي',
+                        dateLabel: req.dateLabel || fullLabel,
+                        dateKey: req.dateKey || dateKey,
+                        time: timeStr,
+                        approvedBy: currentSession.userName
+                    });
+                    emp.overtimeHistory = overtimeHistory;
+                    emp.totalExtraHours = (emp.totalExtraHours || 0) + (req.hours || 0);
+                }
+            }
+
+            saveState();
+
+            playPostActionCinematics(() => {
+                showToast(decision === 'approved' ? 'تمت الموافقة واعتماد السجل بنجاح! 🎉' : 'تم رفض الطلب.', decision === 'approved' ? 'success' : 'info');
+                renderManagerDashboard(upgradedKey);
+            });
+        }
+
+        function startNewWorkDay() {
+            Object.values(appState.employees).forEach(emp => {
+                emp.attendanceApproved = false;
+            });
+            saveState();
+            showToast('تم بدء يوم عمل جديد مع الاحتفاظ بجميع أيام العمل السابقة في الكاليندر 🔄', 'success');
+            renderManagerDashboard();
+        }
+
+        function exportWhatsAppReport() {
+            const { fullLabel } = formatDateParts();
+            const entries = Object.values(appState.employees);
+            if (entries.length === 0) {
+                showToast('لا يوجد عمال مسجلون بعد لتصدير التقرير', 'info');
+                return;
+            }
+            const lines = [
+                `📋 *تقرير حضور الفريق* (${fullLabel})`,
+                `——————————————`
+            ];
+            entries.forEach((emp, idx) => {
+                const days = emp.totalWorkDays || (emp.workHistory ? emp.workHistory.length : 0);
+                const extra = emp.totalExtraHours || 0;
+                lines.push(`${idx + 1}. *${emp.name}*: ${days} يوم عمل | ${extra} ساعة إضافية`);
+            });
+
+            const text = lines.join('\n');
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast('تم نسخ تقرير الواتساب! الصقه الآن في المحادثة 📲', 'success');
+            } catch (e) {
+                showToast('تعذر النسخ التلقائي', 'error');
+            }
+            document.body.removeChild(ta);
+        }
+
+        // ================= 11. نافذة كاليندر وسجل العامل المفصل =================
+        function openEmployeeHistoryModal(empKey) {
+            const emp = appState.employees[empKey];
+            if (!emp) return;
+
+            const workList = Array.isArray(emp.workHistory) ? emp.workHistory : [];
+            const overtimeList = Array.isArray(emp.overtimeHistory) ? emp.overtimeHistory : [];
+            const animal = getAnimalById(ensureUserAnimal(emp));
+
+            document.getElementById('history-modal-title').textContent = `${animal.emoji} سجل وكاليندر: ${emp.name}`;
+            document.getElementById('history-modal-subtitle').textContent = `الحيوان: ${animal.name} • إجمالي الأيام: ${emp.totalWorkDays || workList.length} يوم • الإضافي: ${emp.totalExtraHours || 0} ساعة`;
+
+            const body = document.getElementById('history-modal-body');
+            body.innerHTML = `
+                ${buildCalendarHTML({ mode: 'modal', empKey })}
+
+                <div class="pt-2">
+                    <h4 class="text-sm font-black text-emerald-800 bg-emerald-50 px-3 py-2 rounded-xl mb-2">
+                        📅 سجل أيام العمل المعتمدة (${workList.length})
+                    </h4>
+                    ${workList.length === 0 ? `
+                        <p class="text-xs text-slate-400 text-center py-3">لم يتم تسجيل أيام عمل معتمدة بعد.</p>
+                    ` : `
+                        <div class="space-y-2">
+                            ${workList.map((item, i) => `
+                                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between text-xs">
+                                    <div>
+                                        <span class="font-black text-slate-800">#${workList.length - i} • ${item.dateLabel}</span>
+                                        <span class="text-slate-500 block mt-0.5">بموافقة: ${item.approvedBy}</span>
+                                    </div>
+                                    <span class="bg-emerald-100 text-emerald-800 font-bold px-2.5 py-1 rounded-lg">${item.time}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `}
+                </div>
+
+                <div class="pt-2">
+                    <h4 class="text-sm font-black text-indigo-800 bg-indigo-50 px-3 py-2 rounded-xl mb-2">
+                        ⏱️ سجل الساعات الإضافية المعتمدة (${overtimeList.length})
+                    </h4>
+                    ${overtimeList.length === 0 ? `
+                        <p class="text-xs text-slate-400 text-center py-3">لا توجد ساعات إضافية مسجلة بعد.</p>
+                    ` : `
+                        <div class="space-y-2">
+                            ${overtimeList.map(item => `
+                                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between text-xs">
+                                    <div>
+                                        <span class="font-black text-indigo-900">+${item.hours} ساعات (${item.reason})</span>
+                                        <span class="text-slate-500 block mt-0.5">${item.dateLabel} • بموافقة: ${item.approvedBy}</span>
+                                    </div>
+                                    <span class="bg-indigo-100 text-indigo-800 font-bold px-2.5 py-1 rounded-lg">${item.time}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `}
+                </div>
+            `;
+
+            const modal = document.getElementById('history-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeHistoryModal() {
+            const modal = document.getElementById('history-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        window.onload = function () {
+            loadState();
+            currentSession.guestAnimalId = pickRandomAnimalId();
+            renderHomeScreen();
+        };
+    </script>
+</body>
+</html>
