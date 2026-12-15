@@ -268,6 +268,12 @@
     <script>
         // ================= 1. التخزين الدائم والتهيئة =================
         const STORAGE_KEY = 'team_attendance_v6_data';
+        const TEAM_CODE_STORAGE_KEY = 'team_attendance_team_code';
+        const MANAGER_CODE_STORAGE_KEY = 'team_attendance_manager_code';
+        const SUPABASE_URL = 'https://sftppoqevjgcqotdrycp.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_64DeN21pMRM5jcVHeR5Pmg_mYoHwgPG';
+        let teamAccessCode = '';
+        let remoteRefreshTimer = null;
 
         let appState = {
             managers: {},   // { normKey: { name, password, animalId, registeredAt } }
@@ -305,6 +311,96 @@
             }
         }
 
+        function mergeRemoteState(remoteState) {
+            if (!remoteState || typeof remoteState !== 'object') return false;
+            const previous = JSON.stringify(appState);
+            const mergedManagers = { ...appState.managers };
+            Object.entries(remoteState.managers || {}).forEach(([key, manager]) => {
+                mergedManagers[key] = { ...(mergedManagers[key] || {}), ...manager };
+            });
+            appState.managers = mergedManagers;
+            appState.employees = { ...appState.employees, ...(remoteState.employees || {}) };
+            const requestsById = new Map((appState.requests || []).map(request => [request.id, request]));
+            (remoteState.requests || []).forEach(request => {
+                if (request && request.id) requestsById.set(request.id, request);
+            });
+            appState.requests = [...requestsById.values()].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            return previous !== JSON.stringify(appState);
+        }
+
+        async function callSupabaseRpc(functionName, payload) {
+            const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${functionName}`, {
+                method: 'POST',
+                headers: {
+                    apikey: SUPABASE_KEY,
+                    Authorization: `Bearer ${SUPABASE_KEY}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            });
+            if (!response.ok) {
+                const details = await response.text();
+                throw new Error(`Supabase ${functionName} failed (${response.status}): ${details}`);
+            }
+            const text = await response.text();
+            return text ? JSON.parse(text) : null;
+        }
+
+        async function refreshRemoteState() {
+            if (!teamAccessCode) return false;
+            const remoteState = await callSupabaseRpc('team_state_read', { p_team_code: teamAccessCode });
+            return mergeRemoteState(remoteState);
+        }
+
+        async function syncRemoteState() {
+            if (!teamAccessCode || !currentSession.role) return false;
+            try {
+                if (currentSession.role === 'manager') {
+                    const managerCode = localStorage.getItem(MANAGER_CODE_STORAGE_KEY);
+                    if (!managerCode) throw new Error('رمز المدير غير محفوظ على هذا الجهاز');
+                    const managers = Object.fromEntries(
+                        Object.entries(appState.managers).map(([key, manager]) => {
+                            const { password, ...publicManager } = manager;
+                            return [key, publicManager];
+                        })
+                    );
+                    await callSupabaseRpc('team_state_save_manager', {
+                        p_team_code: teamAccessCode,
+                        p_manager_code: managerCode,
+                        p_managers: managers,
+                        p_employees: appState.employees,
+                        p_requests: appState.requests
+                    });
+                } else {
+                    await callSupabaseRpc('team_state_save_employee', {
+                        p_team_code: teamAccessCode,
+                        p_employees: appState.employees,
+                        p_requests: appState.requests
+                    });
+                }
+                return true;
+            } catch (error) {
+                console.error('تعذر مزامنة البيانات مع الفريق:', error);
+                showToast('تعذرت مزامنة البيانات. تحقق من رمز الفريق والاتصال بالإنترنت.', 'error');
+                return false;
+            }
+        }
+
+        function startRemotePolling() {
+            if (remoteRefreshTimer) clearInterval(remoteRefreshTimer);
+            remoteRefreshTimer = setInterval(async () => {
+                if (!teamAccessCode || !['manager_dash', 'employee_dash'].includes(currentSession.view)) return;
+                try {
+                    const changed = await refreshRemoteState();
+                    if (changed && currentSession.view === 'manager_dash') renderManagerDashboard();
+                    if (changed && currentSession.view === 'employee_dash') renderEmployeeDashboard();
+                } catch (error) {
+                    console.error('تعذر تحديث بيانات الفريق:', error);
+                }
+            }, 15000);
+        }
+
         function showInAppBrowserNotice() {
             const inAppBrowser = /WhatsApp|Instagram|FBAN|FBAV|Messenger|Line\/|TikTok|Twitter|Snapchat/i.test(navigator.userAgent);
             document.getElementById('in-app-browser-notice').classList.toggle('hidden', !inAppBrowser);
@@ -316,6 +412,7 @@
             } catch (e) {
                 console.warn('تعذر حفظ البيانات:', e);
             }
+            return syncRemoteState();
         }
 
         // ================= 2. أدوات النصوص والتواريخ والترحيب المخصص المحدث =================
@@ -929,12 +1026,28 @@
             </div>`;
         }
 
-        function submitManagerLogin(e, stepMode) {
+        async function submitManagerLogin(e, stepMode) {
             e.preventDefault();
             const rawName = document.getElementById('mgr-name-input').value.trim();
             if (!isAllowedManagerName(rawName)) {
                 showToast('عذراً! الدخول كمدير مسموح فقط لـ (ابو كامل جابر) و (ابو يزن جابر)', 'error');
                 return;
+            }
+
+            if (stepMode !== 'check_name') {
+                const managerCode = localStorage.getItem(MANAGER_CODE_STORAGE_KEY) || window.prompt('أدخل رمز المدير الخاص الذي أعددته في Supabase');
+                if (!managerCode) return;
+                try {
+                    await callSupabaseRpc('team_manager_verify', {
+                        p_team_code: teamAccessCode,
+                        p_manager_code: managerCode
+                    });
+                    localStorage.setItem(MANAGER_CODE_STORAGE_KEY, managerCode);
+                } catch (error) {
+                    console.error('تعذر التحقق من رمز المدير:', error);
+                    showToast('رمز المدير غير صحيح أو إعداد Supabase غير مكتمل.', 'error');
+                    return;
+                }
             }
 
             const normKey = normalizeArabic(rawName);
@@ -969,6 +1082,8 @@
                 currentSession.userKey = normKey;
                 currentSession.userName = rawName;
                 currentSession.view = 'manager_dash';
+                saveState();
+                startRemotePolling();
                 updateTopMascot();
                 showToast(getCustomGreeting(rawName), 'success');
                 renderManagerDashboard();
@@ -988,6 +1103,8 @@
                 currentSession.userKey = normKey;
                 currentSession.userName = existingManager.name;
                 currentSession.view = 'manager_dash';
+                saveState();
+                startRemotePolling();
                 updateTopMascot();
                 showToast(getCustomGreeting(existingManager.name), 'success');
                 renderManagerDashboard();
@@ -1054,6 +1171,8 @@
                 currentSession.userKey = normKey;
                 currentSession.userName = existingEmp.name;
                 currentSession.view = 'employee_dash';
+                saveState();
+                startRemotePolling();
                 updateTopMascot();
 
                 playCenterWorkerDressingScene(assignedAnimal, getCustomGreeting(existingEmp.name), () => {
@@ -1090,6 +1209,8 @@
             currentSession.userKey = normKey;
             currentSession.userName = rawName;
             currentSession.view = 'employee_dash';
+            saveState();
+            startRemotePolling();
             updateTopMascot();
 
             playCenterWorkerDressingScene(randomAnimalId, getCustomGreeting(rawName), () => {
@@ -1437,7 +1558,7 @@
             }
         }
 
-        function requestAttendance() {
+        async function requestAttendance() {
             const emp = appState.employees[currentSession.userKey];
             if (!emp) return;
 
@@ -1455,7 +1576,12 @@
                 dateKey: dateKey,
                 createdAt: Date.now()
             });
-            saveState();
+            const synced = await saveState();
+            if (!synced) {
+                showToast('حُفظ الطلب على هذا الجهاز، لكن لم تتم مزامنته مع المدير.', 'error');
+                renderEmployeeDashboard();
+                return;
+            }
 
             playPostActionCinematics(() => {
                 showToast('تم إرسال طلب الحضور بنجاح!', 'success');
@@ -1463,7 +1589,7 @@
             });
         }
 
-        function requestOvertime(e) {
+        async function requestOvertime(e) {
             e.preventDefault();
             const emp = appState.employees[currentSession.userKey];
             if (!emp || !emp.attendanceApproved) return;
@@ -1485,7 +1611,12 @@
                 dateKey: dateKey,
                 createdAt: Date.now()
             });
-            saveState();
+            const synced = await saveState();
+            if (!synced) {
+                showToast('حُفظ الطلب على هذا الجهاز، لكن لم تتم مزامنته مع المدير.', 'error');
+                renderEmployeeDashboard();
+                return;
+            }
 
             playPostActionCinematics(() => {
                 showToast('تم إرسال طلب الساعات الإضافية للإدارة!', 'success');
@@ -1654,7 +1785,7 @@
             }
         }
 
-        function handleManagerDecision(reqId, decision) {
+        async function handleManagerDecision(reqId, decision) {
             const req = appState.requests.find(r => r.id === reqId);
             if (!req) return;
 
@@ -1695,7 +1826,12 @@
                 }
             }
 
-            saveState();
+            const synced = await saveState();
+            if (!synced) {
+                showToast('حُفظ القرار على هذا الجهاز، لكن لم تتم مزامنته مع الفريق.', 'error');
+                renderManagerDashboard();
+                return;
+            }
 
             playPostActionCinematics(() => {
                 showToast(decision === 'approved' ? 'تمت الموافقة واعتماد السجل بنجاح! 🎉' : 'تم رفض الطلب.', decision === 'approved' ? 'success' : 'info');
@@ -1813,9 +1949,22 @@
             modal.classList.remove('flex');
         }
 
-        window.onload = function () {
+        window.onload = async function () {
             showInAppBrowserNotice();
             loadState();
+            teamAccessCode = localStorage.getItem(TEAM_CODE_STORAGE_KEY) || window.prompt('أدخل رمز الفريق المشترك الذي أعددته في Supabase');
+            if (teamAccessCode) {
+                localStorage.setItem(TEAM_CODE_STORAGE_KEY, teamAccessCode.trim());
+                teamAccessCode = teamAccessCode.trim();
+                try {
+                    await refreshRemoteState();
+                } catch (error) {
+                    console.error('تعذر تحميل بيانات الفريق من Supabase:', error);
+                    showToast('تعذر الاتصال ببيانات الفريق. تأكد من إعداد Supabase ورمز الفريق.', 'error');
+                }
+            } else {
+                showToast('بدون رمز الفريق ستبقى البيانات محلية على هذا الجهاز.', 'info');
+            }
             currentSession.guestAnimalId = pickRandomAnimalId();
             renderHomeScreen();
         };
