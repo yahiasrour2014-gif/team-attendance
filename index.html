@@ -151,6 +151,9 @@
 
     <!-- حاوية الإشعارات العلوية البديلة لـ alert() -->
     <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] flex flex-col items-center gap-2 w-[92%] max-w-md pointer-events-none"></div>
+    <aside id="in-app-browser-notice" class="hidden max-w-2xl mx-4 sm:mx-auto mb-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-950" role="status">
+        لضمان بقاء البيانات على هذا الجهاز، افتح قائمة المتصفح واختر «فتح في Chrome» أو «فتح في Safari». بيانات كل جهاز مستقلة ولا تنتقل تلقائيًا للأجهزة الأخرى.
+    </aside>
 
     <!-- ================= 1. التميمة العلوية المتحركة: حيوان عشوائي بملابس العمل والخوذة منذ البداية ================= -->
     <header class="pt-4 pb-2 px-4 flex flex-col items-center justify-center relative z-20">
@@ -300,6 +303,11 @@
             } catch (e) {
                 console.warn('تعذر قراءة البيانات المحفوظة:', e);
             }
+        }
+
+        function showInAppBrowserNotice() {
+            const inAppBrowser = /WhatsApp|Instagram|FBAN|FBAV|Messenger|Line\/|TikTok|Twitter|Snapchat/i.test(navigator.userAgent);
+            document.getElementById('in-app-browser-notice').classList.toggle('hidden', !inAppBrowser);
         }
 
         function saveState() {
@@ -1806,6 +1814,7 @@
         }
 
         window.onload = function () {
+            showInAppBrowserNotice();
             loadState();
             currentSession.guestAnimalId = pickRandomAnimalId();
             renderHomeScreen();
