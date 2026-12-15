@@ -9,9 +9,10 @@
     <meta name="apple-mobile-web-app-title" content="حضور الفريق">
     <title>حضور الفريق - نظام الحضور والكاليندر التفاعلي</title>
 
-    <!-- أيقونة مدمجة وملف تعريف PWA لدعم التثبيت كاختصار على أندرويد وآيفون -->
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='28' fill='%230f172a'/%3E%3Cpath d='M30 62 C30 34 90 34 90 62 Z' fill='%23facc15'/%3E%3Crect x='22' y='60' width='76' height='9' rx='4.5' fill='%23eab308'/%3E%3Ccircle cx='60' cy='85' r='16' fill='%23fb923c'/%3E%3C/svg%3E">
-    <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22%D8%AD%D8%B6%D9%88%D8%B1%20%D8%A7%D9%84%D9%81%D8%B1%D9%8A%D9%82%22%2C%22short_name%22%3A%22%D8%AD%D8%B6%D9%88%D8%B1%20%D8%A7%D9%84%D9%81%D8%B1%D9%8A%D9%82%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230f172a%22%2C%22theme_color%22%3A%22%230f172a%22%7D">
+    <!-- ملف تعريف PWA ودعم الاختصار على أندرويد وآيفون -->
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <link rel="apple-touch-icon" href="icon.svg">
+    <link rel="manifest" href="manifest.json">
 
     <!-- تحميل خط Cairo و Tailwind CSS -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1809,6 +1810,14 @@
             currentSession.guestAnimalId = pickRandomAnimalId();
             renderHomeScreen();
         };
+
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(error => {
+                    console.warn('تعذر تفعيل وضع التطبيق والتشغيل دون اتصال:', error);
+                });
+            });
+        }
     </script>
 </body>
 </html>
