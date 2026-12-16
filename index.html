@@ -499,28 +499,27 @@
             }, 3000);
         }
 
-        // ================= 3. مكتبة 20 حيواناً عشوائياً + التميمة العلوية بملابس العمل منذ البداية =================
-        const TWENTY_ANIMALS = [
-            { id: 'cat', name: 'قطة', emoji: '🐱', fur: '#fb923c', furDark: '#ea580c', inner: '#fed7aa', accent: '#f43f5e' },
-            { id: 'dog', name: 'كلب', emoji: '🐶', fur: '#d97706', furDark: '#92400e', inner: '#fde68a', accent: '#451a03' },
-            { id: 'hedgehog', name: 'قنفذ', emoji: '🦔', fur: '#78350f', furDark: '#451a03', inner: '#fef3c7', accent: '#f59e0b' },
-            { id: 'fox', name: 'ثعلب', emoji: '🦊', fur: '#f97316', furDark: '#c2410c', inner: '#fff7ed', accent: '#1e293b' },
-            { id: 'bear', name: 'دب', emoji: '🐻', fur: '#92400e', furDark: '#78350f', inner: '#fde68a', accent: '#451a03' },
-            { id: 'panda', name: 'باندا', emoji: '🐼', fur: '#f8fafc', furDark: '#1e293b', inner: '#e2e8f0', accent: '#0f172a' },
-            { id: 'koala', name: 'كوالا', emoji: '🐨', fur: '#94a3b8', furDark: '#64748b', inner: '#f1f5f9', accent: '#334155' },
-            { id: 'lion', name: 'أسد', emoji: '🦁', fur: '#fbbf24', furDark: '#b45309', inner: '#fef3c7', accent: '#d97706' },
-            { id: 'tiger', name: 'نمر', emoji: '🐯', fur: '#fb923c', furDark: '#1e293b', inner: '#ffedd5', accent: '#ea580c' },
-            { id: 'owl', name: 'بومة', emoji: '🦉', fur: '#a16207', furDark: '#713f12', inner: '#fef9c3', accent: '#f59e0b' },
-            { id: 'rabbit', name: 'أرنب', emoji: '🐰', fur: '#f1f5f9', furDark: '#cbd5e1', inner: '#fbcfe8', accent: '#f472b6' },
-            { id: 'wolf', name: 'ذئب', emoji: '🐺', fur: '#64748b', furDark: '#334155', inner: '#e2e8f0', accent: '#0f172a' },
-            { id: 'raccoon', name: 'راكون', emoji: '🦝', fur: '#94a3b8', furDark: '#1e293b', inner: '#e2e8f0', accent: '#0f172a' },
-            { id: 'penguin', name: 'بطريق', emoji: '🐧', fur: '#1e293b', furDark: '#0f172a', inner: '#ffffff', accent: '#f97316' },
-            { id: 'elephant', name: 'فيل', emoji: '🐘', fur: '#9ca3af', furDark: '#6b7280', inner: '#e5e7eb', accent: '#4b5563' },
-            { id: 'frog', name: 'ضفدع', emoji: '🐸', fur: '#4ade80', furDark: '#16a34a', inner: '#bbf7d0', accent: '#15803d' },
-            { id: 'monkey', name: 'قرد', emoji: '🐵', fur: '#b45309', furDark: '#78350f', inner: '#fed7aa', accent: '#92400e' },
-            { id: 'deer', name: 'غزال', emoji: '🦌', fur: '#d97706', furDark: '#92400e', inner: '#fef3c7', accent: '#78350f' },
-            { id: 'hamster', name: 'هامستر', emoji: '🐹', fur: '#fbbf24', furDark: '#d97706', inner: '#fef9c3', accent: '#f472b6' },
-            { id: 'otter', name: 'ثعلب الماء', emoji: '🦦', fur: '#854d0e', furDark: '#713f12', inner: '#fef08a', accent: '#422006' }
+            const TWENTY_ANIMALS = [
+            { id: 'eng_1', name: 'مهندس موقع', emoji: '👷‍♂️', fur: '#f1c27d', furDark: '#c68642', inner: '#ffe0bd', accent: '#f59e0b', hair: '#1e293b', hairStyle: 'short' },
+            { id: 'tech_1', name: 'فني صيانة', emoji: '🛠️', fur: '#e0ac69', furDark: '#9c6633', inner: '#f5cfa0', accent: '#0284c7', hair: '#0f172a', hairStyle: 'cap' },
+            { id: 'sup_1', name: 'مشرف ميداني', emoji: '🧑‍💼', fur: '#ffdbac', furDark: '#c78c59', inner: '#ffebd2', accent: '#2563eb', hair: '#1f2937', hairStyle: 'side' },
+            { id: 'log_1', name: 'مسؤول لوجستيات', emoji: '📦', fur: '#c68642', furDark: '#7c4d1e', inner: '#e5b07a', accent: '#d97706', hair: '#111827', hairStyle: 'short' },
+            { id: 'drv_1', name: 'سائق توصيل', emoji: '🚗', fur: '#8d5524', furDark: '#522f11', inner: '#b87a46', accent: '#dc2626', hair: '#090d16', hairStyle: 'short' },
+            { id: 'dev_1', name: 'مطور أنظمة', emoji: '👨‍💻', fur: '#ffdbac', furDark: '#c98e5b', inner: '#ffedd6', accent: '#4f46e5', hair: '#1e293b', hairStyle: 'side' },
+            { id: 'acc_1', name: 'محاسب مالي', emoji: '📊', fur: '#f1c27d', furDark: '#b97b3e', inner: '#ffe3c4', accent: '#059669', hair: '#334155', hairStyle: 'short' },
+            { id: 'cs_1', name: 'دعم فني', emoji: '🎧', fur: '#c68642', furDark: '#7c4d1e', inner: '#e5b07a', accent: '#9333ea', hair: '#0f172a', hairStyle: 'cap' },
+            { id: 'safe_1', name: 'مسؤول سلامة', emoji: '🦺', fur: '#ffdbac', furDark: '#c98e5b', inner: '#ffedd6', accent: '#ea580c', hair: '#374151', hairStyle: 'short' },
+            { id: 'lead_1', name: 'قائد وردية', emoji: '⭐', fur: '#e0ac69', furDark: '#8d5b2c', inner: '#f3cfa4', accent: '#ca8a04', hair: '#1e293b', hairStyle: 'side' },
+            { id: 'eng_2', name: 'مهندس كهرباء', emoji: '⚡', fur: '#8d5524', furDark: '#522f11', inner: '#b87a46', accent: '#eab308', hair: '#111827', hairStyle: 'short' },
+            { id: 'tech_2', name: 'فني معدات', emoji: '🔧', fur: '#f1c27d', furDark: '#b97b3e', inner: '#ffe3c4', accent: '#0284c7', hair: '#1e293b', hairStyle: 'cap' },
+            { id: 'sup_2', name: 'مراقب عمال', emoji: '👷‍♂️', fur: '#ffdbac', furDark: '#c98e5b', inner: '#ffedd6', accent: '#16a34a', hair: '#27170c', hairStyle: 'short' },
+            { id: 'log_2', name: 'أمين مستودع', emoji: '🏭', fur: '#e0ac69', furDark: '#8d5b2c', inner: '#f3cfa4', accent: '#d97706', hair: '#0f172a', hairStyle: 'side' },
+            { id: 'drv_2', name: 'سائق شاحنة', emoji: '🚚', fur: '#f1c27d', furDark: '#b97b3e', inner: '#ffe3c4', accent: '#dc2626', hair: '#334155', hairStyle: 'cap' },
+            { id: 'dev_2', name: 'مهندس شبكات', emoji: '🌐', fur: '#c68642', furDark: '#7c4d1e', inner: '#e5b07a', accent: '#4f46e5', hair: '#111827', hairStyle: 'short' },
+            { id: 'acc_2', name: 'مراجع مالي', emoji: '💼', fur: '#ffdbac', furDark: '#c98e5b', inner: '#ffedd6', accent: '#059669', hair: '#1f2937', hairStyle: 'side' },
+            { id: 'cs_2', name: 'تنسيق ميداني', emoji: '📡', fur: '#8d5524', furDark: '#522f11', inner: '#b87a46', accent: '#9333ea', hair: '#090d16', hairStyle: 'short' },
+            { id: 'safe_2', name: 'فاحص جودة', emoji: '🔍', fur: '#e0ac69', furDark: '#8d5b2c', inner: '#f3cfa4', accent: '#ea580c', hair: '#1e293b', hairStyle: 'cap' },
+            { id: 'lead_2', name: 'مدير عمليات', emoji: '🎖️', fur: '#ffdbac', furDark: '#c98e5b', inner: '#ffedd6', accent: '#2563eb', hair: '#111827', hairStyle: 'side' }
         ];
 
         function pickRandomAnimalId(existingId = null, excludeId = null) {
@@ -541,56 +540,44 @@
             return record.animalId;
         }
 
-        function getAnimalHeadSVG(animal, blinkEyes = false) {
-            const hasLongEars = animal.id === 'rabbit';
-            const hasPointedEars = ['cat', 'fox', 'wolf'].includes(animal.id);
-            const hasRoundEars = ['dog', 'hedgehog', 'bear', 'panda', 'koala', 'lion', 'tiger', 'owl', 'raccoon', 'monkey', 'deer', 'hamster', 'otter'].includes(animal.id);
-            const hasTrunk = animal.id === 'elephant';
+        function getAnimalHeadSVG(person, blinkEyes = false) {
             const eyeClass = blinkEyes ? 'mascot-eye' : '';
+            const skin = person.fur || '#ffdbac';
+            const skinDark = person.furDark || '#c98e5b';
+            const hair = person.hair || '#1e293b';
+            const style = person.hairStyle || 'short';
 
-            let ears = '';
-            if (hasLongEars) {
-                ears = `
-                    <ellipse cx="37" cy="20" rx="6" ry="18" transform="rotate(-10 37 20)" fill="${animal.furDark}"/>
-                    <ellipse cx="37" cy="21" rx="3" ry="13" transform="rotate(-10 37 21)" fill="${animal.inner}"/>
-                    <ellipse cx="63" cy="20" rx="6" ry="18" transform="rotate(10 63 20)" fill="${animal.furDark}"/>
-                    <ellipse cx="63" cy="21" rx="3" ry="13" transform="rotate(10 63 21)" fill="${animal.inner}"/>
+            let frontHair = '';
+
+            if (style === 'cap') {
+                frontHair = `
+                    <path d="M31 39 C32 24, 68 24, 69 39 Z" fill="${person.accent || '#0284c7'}"/>
+                    <path d="M31 38 L74 38 C75 40, 72 42, 68 42 L31 41 Z" fill="${skinDark}"/>
                 `;
-            } else if (hasPointedEars) {
-                ears = `
-                    <polygon points="31,37 26,18 43,29" fill="${animal.furDark}"/>
-                    <polygon points="33,35 30,23 40,30" fill="${animal.inner}"/>
-                    <polygon points="69,37 74,18 57,29" fill="${animal.furDark}"/>
-                    <polygon points="67,35 70,23 60,30" fill="${animal.inner}"/>
-                `;
-            } else if (hasRoundEars) {
-                ears = `
-                    <circle cx="32" cy="27" r="8" fill="${animal.furDark}"/>
-                    <circle cx="32" cy="27" r="4.5" fill="${animal.inner}"/>
-                    <circle cx="68" cy="27" r="8" fill="${animal.furDark}"/>
-                    <circle cx="68" cy="27" r="4.5" fill="${animal.inner}"/>
-                `;
+            } else if (style === 'side') {
+                frontHair = `<path d="M31 41 C31 24, 69 24, 69 41 C63 32, 46 31, 31 41 Z" fill="${hair}"/>`;
+            } else {
+                frontHair = `<path d="M32 40 C32 25, 68 25, 68 40 C60 34, 40 34, 32 40 Z" fill="${hair}"/>`;
             }
 
             return `
-                ${animal.id === 'lion' ? `<circle cx="50" cy="43" r="24" fill="#b45309"/>` : ''}
-                ${ears}
-                <circle cx="50" cy="44" r="18" fill="${animal.fur}" stroke="${animal.furDark}" stroke-width="1.5"/>
-                <ellipse cx="50" cy="49" rx="9" ry="6.5" fill="${animal.inner}"/>
+                <circle cx="31.5" cy="45" r="4.2" fill="${skin}" stroke="${skinDark}" stroke-width="1.2"/>
+                <circle cx="68.5" cy="45" r="4.2" fill="${skin}" stroke="${skinDark}" stroke-width="1.2"/>
+                <ellipse cx="50" cy="45" rx="18.5" ry="20" fill="${skin}" stroke="${skinDark}" stroke-width="1.5"/>
+                ${frontHair}
+                <path d="M39 39.5 Q42.5 37.5 46 39.5" stroke="${hair}" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+                <path d="M54 39.5 Q57.5 37.5 61 39.5" stroke="${hair}" stroke-width="1.8" fill="none" stroke-linecap="round"/>
                 <g class="${eyeClass}">
-                    <circle cx="43.5" cy="42" r="2.7" fill="#0f172a"/>
-                    <circle cx="56.5" cy="42" r="2.7" fill="#0f172a"/>
-                    <circle cx="42.7" cy="41.2" r="0.9" fill="#ffffff"/>
-                    <circle cx="55.7" cy="41.2" r="0.9" fill="#ffffff"/>
+                    <circle cx="42.5" cy="44" r="2.6" fill="#0f172a"/>
+                    <circle cx="57.5" cy="44" r="2.6" fill="#0f172a"/>
+                    <circle cx="41.6" cy="43" r="0.9" fill="#ffffff"/>
+                    <circle cx="56.6" cy="43" r="0.9" fill="#ffffff"/>
                 </g>
-                ${hasTrunk
-                    ? `<path d="M 50 46 Q 55 54 50 60 Q 46 62 45 58" stroke="${animal.furDark}" stroke-width="4.5" fill="none" stroke-linecap="round"/>`
-                    : `<ellipse cx="50" cy="47.5" rx="3.2" ry="2.2" fill="${animal.accent}"/>
-                       <path d="M 45.5 51.5 Q 50 55.5 54.5 51.5" stroke="#0f172a" stroke-width="1.8" fill="none" stroke-linecap="round"/>`
-                }
+                <path d="M50 43.5 L48.5 49.5 Q50 51 51.5 49.5" stroke="${skinDark}" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M44.5 55 Q50 59 55.5 55" stroke="#9f1239" stroke-width="2" fill="none" stroke-linecap="round"/>
             `;
         }
-
+        
         function updateTopMascot() {
             const svgBox = document.getElementById('top-mascot-svg');
             const badgeBox = document.getElementById('top-mascot-badge');
