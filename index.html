@@ -1427,6 +1427,15 @@
         }
 
         // ================= 9. لوحة الموظف =================
+                function getTodayDateKey() {
+            return formatDateParts(new Date()).dateKey;
+        }
+
+        function isEmployeeApprovedToday(emp) {
+            if (!emp || !emp.attendanceApproved) return false;
+            return emp.approvedDateKey === getTodayDateKey();
+        }
+
         function renderEmployeeDashboard(triggerExplosionNow = false) {
             currentSession.view = 'employee_dash';
             const emp = appState.employees[currentSession.userKey];
@@ -1435,108 +1444,114 @@
                 return;
             }
 
+            const todayKey = getTodayDateKey();
             const animalId = ensureUserAnimal(emp);
             const animal = getAnimalById(animalId);
             const greeting = getCustomGreeting(emp.name);
-            const isApproved = emp.attendanceApproved;
+            const isApproved = isEmployeeApprovedToday(emp);
             const totalDays = emp.totalWorkDays || (emp.workHistory ? emp.workHistory.length : 0);
             const totalExtra = emp.totalExtraHours || 0;
 
             const myRequests = appState.requests.filter(r => r.employeeKey === currentSession.userKey);
-            const pendingAttendance = myRequests.find(r => r.type === 'attendance' && r.status === 'pending');
-            const pendingOvertime = myRequests.filter(r => r.type === 'overtime' && r.status === 'pending');
+            const pendingAttendance = myRequests.find(
+                r => r.type === 'attendance' && r.status === 'pending' && normalizeDateKey(r) === todayKey
+            );
+            const pendingOvertime = myRequests.filter(
+                r => r.type === 'overtime' && r.status === 'pending' && normalizeDateKey(r) === todayKey
+            );
 
             const container = document.getElementById('app-container');
             container.innerHTML = `
-            <div class="glass-card rounded-3xl p-6 sm:p-8 space-y-6">
-                <div class="flex items-center justify-between border-b border-slate-200/80 pb-4">
-                    <button onclick="renderHomeScreen()" class="text-slate-500 hover:text-slate-800 text-sm font-bold bg-slate-100 hover:bg-slate-200 px-3.5 py-2 rounded-xl transition">
-                        تسجيل خروج
-                    </button>
-                    <span class="text-xs font-bold px-3 py-1.5 rounded-full ${isApproved ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
-                        ${isApproved ? '✓ الحضور معتمد (خوذة وملابس العمل)' : '⏳ بانتظار اعتماد حضور اليوم'}
-                    </span>
-                </div>
-
-                <div id="worker-profile-card" class="flex flex-col sm:flex-row items-center gap-5 bg-gradient-to-l from-blue-50 to-indigo-50/70 p-5 rounded-2xl border border-blue-100 text-center sm:text-right">
-                    <div class="relative shrink-0">
-                        ${getWorkerAvatarSVG(animalId, isApproved, 96, triggerExplosionNow ? 'upgrade-pop' : '')}
-                        <span class="absolute -bottom-1 right-1/2 translate-x-1/2 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full shadow whitespace-nowrap ${isApproved ? 'bg-amber-400 text-slate-900' : 'bg-slate-800 text-white'}">
-                            ${animal.emoji} ${animal.name} ${isApproved ? '• خوذة وعمل' : ''}
+                <div class="glass-card rounded-3xl p-6 sm:p-8 space-y-6">
+                    <div class="flex items-center justify-between border-b border-slate-200/80 pb-4">
+                        <button onclick="renderHomeScreen()" class="text-slate-500 hover:text-slate-800 text-sm font-bold bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-xl transition">
+                            ← تسجيل خروج
+                        </button>
+                        <span class="text-xs font-bold px-3 py-1.5 rounded-full ${isApproved ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                            ${isApproved ? '✓ الحضور معتمد اليوم (خوذة وملابس العمل)' : '⏳ بانتظار اعتماد حضور اليوم'}
                         </span>
                     </div>
-                    <div class="flex-1">
-                        <div class="inline-block bg-white text-indigo-700 font-black text-xl sm:text-2xl px-4 py-2 rounded-2xl shadow-sm border border-indigo-100 mb-2">
-                            ${greeting}
+
+                    <div id="worker-profile-card" class="flex flex-col sm:flex-row items-center gap-5 bg-gradient-to-l from-amber-50/90 to-white p-5 rounded-2xl border border-amber-200/80">
+                        <div class="relative shrink-0">
+                            ${getWorkerAvatarSVG(animalId, isApproved, 96, triggerExplosionNow ? 'upgrade-pop' : '')}
+                            <span class="absolute -bottom-1 right-1/2 translate-x-1/2 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full shadow ${isApproved ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-amber-300'}">
+                                ${animal.emoji} ${animal.name} ${isApproved ? '· خوذة وعمل' : ''}
+                            </span>
                         </div>
-                        <p class="text-slate-600 text-sm font-medium">
-                            العامل: <strong class="text-slate-900">${emp.name}</strong> • الهاتف: <span dir="ltr">${emp.phone}</span>
-                        </p>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-3">
-                    <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-center">
-                        <span class="text-xs font-bold text-emerald-700 block">أيام عملي المحفوظة</span>
-                        <span class="text-2xl sm:text-3xl font-black text-emerald-900 mt-1 block">${totalDays} <span class="text-sm font-bold">يوم</span></span>
-                    </div>
-                    <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 text-center">
-                        <span class="text-xs font-bold text-indigo-700 block">ساعاتي الإضافية</span>
-                        <span class="text-2xl sm:text-3xl font-black text-indigo-900 mt-1 block">${totalExtra} <span class="text-sm font-bold">ساعة</span></span>
-                    </div>
-                </div>
-
-                ${!isApproved ? `
-                    <div class="bg-white rounded-2xl p-6 border border-slate-200 text-center shadow-sm">
-                        <h3 class="text-lg font-extrabold text-slate-800 mb-2">تسجيل الحضور اليومي</h3>
-                        <p class="text-slate-500 text-sm mb-5">اضغط لإرسال طلب تسجيل حضورك ليتم اعتماده وحفظ يوم العمل في الكاليندر.</p>
-
-                        ${pendingAttendance ? `
-                            <div class="bg-amber-50 border border-amber-300 text-amber-800 p-4 rounded-xl font-bold text-sm">
-                                ⏳ تم إرسال طلب تسجيل حضورك وهو الآن بانتظار موافقة المدير...
+                        <div class="flex-1 text-center sm:text-right">
+                            <div class="inline-block bg-white text-indigo-700 font-black text-xl sm:text-2xl px-4 py-2 rounded-2xl border border-indigo-100 shadow-sm">
+                                ${greeting}
                             </div>
-                        ` : `
-                            <button onclick="requestAttendance()" class="w-full sm:w-auto px-8 py-4 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-lg rounded-2xl shadow-lg shadow-emerald-600/25 transition transform active:scale-95">
-                                📋 طلب تسجيل حضور
-                            </button>
-                        `}
+                            <p class="text-slate-600 text-sm font-medium mt-2">
+                                العامل: <strong class="text-slate-900">${emp.name}</strong> · الهاتف: <span dir="ltr">${emp.phone}</span>
+                            </p>
+                        </div>
                     </div>
-                ` : `
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-center">
+                            <span class="text-xs font-bold text-emerald-700 block">أيام عملي المحفوظة</span>
+                            <span class="text-2xl sm:text-3xl font-black text-emerald-900 mt-1 block">${totalDays} <span class="text-sm font-bold">يوم</span></span>
+                        </div>
+                        <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 text-center">
+                            <span class="text-xs font-bold text-indigo-700 block">ساعاتي الإضافية</span>
+                            <span class="text-2xl sm:text-3xl font-black text-indigo-900 mt-1 block">${totalExtra} <span class="text-sm font-bold">ساعة</span></span>
+                        </div>
+                    </div>
+
+                    ${!isApproved ? `
+                        <div class="bg-white rounded-2xl p-6 border border-slate-200 text-center shadow-sm">
+                            <h3 class="text-lg font-extrabold text-slate-800 mb-2">📋 تسجيل الحضور اليومي</h3>
+                            <p class="text-slate-500 text-sm mb-5">اضغط لإرسال طلب تسجيل حضورك ليوم ${formatDateParts(new Date()).dateStr} وحفظ يوم عمل في الكاليندر.</p>
+                            ${pendingAttendance ? `
+                                <div class="bg-amber-50 border border-amber-300 text-amber-800 p-4 rounded-xl font-bold text-sm">
+                                    ⏳ تم إرسال طلب تسجيل حضورك وهو الآن بانتظار موافقة المدير.
+                                </div>
+                            ` : `
+                                <button onclick="requestAttendance()" class="w-full sm:w-auto px-8 py-4 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-black rounded-2xl shadow-lg transition cursor-pointer">
+                                    ✋ طلب تسجيل حضور
+                                </button>
+                            `}
+                        </div>
+                    ` : ''}
+
                     <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
-                        <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center justify-between mb-4">
                             <h3 class="text-lg font-extrabold text-slate-800">⏱️ طلب ساعات إضافية</h3>
                             <span class="text-xs bg-blue-100 text-blue-800 font-bold px-2.5 py-1 rounded-lg">بإذن المدراء</span>
                         </div>
-                        <p class="text-slate-500 text-sm mb-4">تم اعتماد حضورك اليوم! يمكنك الآن طلب ساعات عمل إضافية.</p>
-
-                        <form onsubmit="requestOvertime(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <p class="text-slate-500 text-sm mb-4">
+                            ${isApproved ? 'تم اعتماد حضورك اليوم! يمكنك الآن طلب ساعات عمل إضافية.' : 'يمكنك أيضاً إرسال طلب ساعات إضافية ليتم مراجعته من الإدارة.'}
+                        </p>
+                        <form onsubmit="requestOvertime(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-3">
                             <div>
                                 <label class="block text-xs font-bold text-slate-600 mb-1">عدد الساعات</label>
                                 <input id="overtime-hours" type="number" min="1" max="12" value="2" required
-                                    class="w-full px-3.5 py-3 rounded-xl border border-slate-300 focus:border-blue-600 outline-none font-bold text-center">
+                                    class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:border-blue-500 outline-none font-bold">
                             </div>
-                            <div class="sm:col-span-2">
+                            <div class="sm:col-span-3">
                                 <label class="block text-xs font-bold text-slate-600 mb-1">ملاحظة / سبب العمل الإضافي</label>
                                 <input id="overtime-reason" type="text" placeholder="مثال: إنجاز التشطيبات..."
-                                    class="w-full px-3.5 py-3 rounded-xl border border-slate-300 focus:border-blue-600 outline-none font-medium">
+                                    class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:border-blue-500 outline-none">
                             </div>
-                            <div class="sm:col-span-3 mt-1">
-                                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-black py-3.5 rounded-xl shadow-md transition active:scale-98">
-                                    إرسال طلب ساعات إضافية للمدير
+                            <div class="sm:col-span-1 flex items-end">
+                                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold py-2.5 px-3 rounded-xl transition cursor-pointer text-sm">
+                                    إرسال
                                 </button>
                             </div>
                         </form>
 
                         ${pendingOvertime.length > 0 ? `
-                        <div class="mt-4 bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs font-bold text-amber-800">
-                            ⏳ لديك ${pendingOvertime.length} طلب ساعات إضافية بانتظار موافقة الإدارة.
-                        </div>
+                            <div class="mt-4 bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs font-bold text-amber-800">
+                                ⏳ لديك ${pendingOvertime.length} طلب ساعات إضافية اليوم بانتظار موافقة الإدارة.
+                            </div>
                         ` : ''}
                     </div>
-                `}
 
-                ${buildCalendarHTML({ mode: 'worker', empKey: currentSession.userKey })}
-            </div>`;
+                    ${buildCalendarHTML({ mode: 'worker', empKey: currentSession.userKey })}
+                </div>
+            `;
 
             if (triggerExplosionNow) {
                 setTimeout(() => {
@@ -1563,15 +1578,16 @@
                 dateKey: dateKey,
                 createdAt: Date.now()
             });
+
             const synced = await saveState();
             if (!synced) {
-                showToast('حُفظ الطلب على هذا الجهاز، لكن لم تتم مزامنته مع المدير.', 'error');
+                showToast('⚠️ حُفظ الطلب على هذا الجهاز لكن لم تتم مزامنته مع المدير', 'error');
                 renderEmployeeDashboard();
                 return;
             }
 
             playPostActionCinematics(() => {
-                showToast('تم إرسال طلب الحضور بنجاح!', 'success');
+                showToast('✋ تم إرسال طلب الحضور بنجاح!', 'success');
                 renderEmployeeDashboard();
             });
         }
@@ -1579,7 +1595,7 @@
         async function requestOvertime(e) {
             e.preventDefault();
             const emp = appState.employees[currentSession.userKey];
-            if (!emp || !emp.attendanceApproved) return;
+            if (!emp || !isEmployeeApprovedToday(emp)) return;
 
             const hours = parseInt(document.getElementById('overtime-hours').value, 10) || 1;
             const reason = document.getElementById('overtime-reason').value.trim() || 'عمل إضافي في الموقع';
@@ -1598,25 +1614,26 @@
                 dateKey: dateKey,
                 createdAt: Date.now()
             });
+
             const synced = await saveState();
             if (!synced) {
-                showToast('حُفظ الطلب على هذا الجهاز، لكن لم تتم مزامنته مع المدير.', 'error');
+                showToast('⚠️ حُفظ الطلب على هذا الجهاز لكن لم تتم مزامنته مع المدير', 'error');
                 renderEmployeeDashboard();
                 return;
             }
 
             playPostActionCinematics(() => {
-                showToast('تم إرسال طلب الساعات الإضافية للإدارة!', 'success');
+                showToast('⏱️ تم إرسال طلب الساعات الإضافية للإدارة!', 'success');
                 renderEmployeeDashboard();
             });
         }
 
-        // ================= 10. لوحة المدير =================
         function renderManagerDashboard(upgradedEmployeeKey = null) {
             currentSession.view = 'manager_dash';
+            const todayKey = getTodayDateKey();
             const pendingRequests = appState.requests.filter(r => r.status === 'pending');
             const employeesList = Object.entries(appState.employees);
-            const { fullLabel } = formatDateParts();
+            const { fullLabel } = formatDateParts(new Date());
 
             const mgrRecord = appState.managers[currentSession.userKey] || {};
             const mgrAnimalId = ensureUserAnimal(mgrRecord);
@@ -1625,145 +1642,149 @@
 
             const container = document.getElementById('app-container');
             container.innerHTML = `
-            <div class="space-y-6">
-                <div class="glass-card rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-                    <div class="flex items-center gap-4">
-                        <div class="relative shrink-0">
-                            ${getManagerAvatarSVG(mgrAnimalId, 82)}
-                            <span class="absolute -bottom-1 right-1/2 translate-x-1/2 text-[10px] font-extrabold bg-indigo-900 text-amber-300 px-2 py-0.5 rounded-full whitespace-nowrap">
-                                👔 ${mgrAnimal.name} ببدلة
-                            </span>
-                        </div>
-                        <div>
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <span class="text-xs font-extrabold bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full">لوحة الإدارة</span>
-                                <span class="text-xs font-bold text-slate-500">📅 ${fullLabel}</span>
+                <div class="space-y-6">
+                    <div class="glass-card rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div class="flex items-center gap-4">
+                            <div class="relative shrink-0">
+                                ${getManagerAvatarSVG(mgrAnimalId, 82)}
+                                <span class="absolute -bottom-1 right-1/2 translate-x-1/2 text-[10px] font-extrabold bg-indigo-700 text-white px-2 py-0.5 rounded-full whitespace-nowrap">
+                                    ${mgrAnimal.emoji} ${mgrAnimal.name} · بدلة
+                                </span>
                             </div>
-                            <h2 class="text-xl sm:text-2xl font-black text-slate-900 mt-1">${mgrGreeting}</h2>
-                            <p class="text-slate-500 text-xs sm:text-sm">${currentSession.userName} • إدارة الطلبات والكاليندر الشهري</p>
+                            <div>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="text-xs font-extrabold bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full">لوحة المدير</span>
+                                    <span class="text-xs font-bold text-slate-600">${fullLabel}</span>
+                                </div>
+                                <h2 class="text-xl sm:text-2xl font-black text-slate-900 mt-1">${mgrGreeting}</h2>
+                                <p class="text-slate-500 text-xs sm:text-sm">${currentSession.userName} · إدارة الطلبات والكاليندر الشهري</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 flex-wrap justify-center">
+                            <button onclick="copyAppLink()" class="text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-3 py-2 rounded-xl transition cursor-pointer">
+                                🔗 رابط اتصال
+                            </button>
+                            <button onclick="renderHomeScreen()" class="text-xs font-bold text-slate-500 hover:text-rose-600 bg-slate-100 px-3 py-2 rounded-xl transition cursor-pointer">
+                                خروج
+                            </button>
                         </div>
                     </div>
-                    <div class="flex items-center gap-2 flex-wrap justify-center">
-                        <button onclick="copyAppLink()" class="text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-3.5 py-2 rounded-xl transition">
-                            🔗 رابط العمال
-                        </button>
-                        <button onclick="renderHomeScreen()" class="text-xs font-bold text-slate-500 hover:text-rose-600 bg-slate-100 hover:bg-rose-50 px-3.5 py-2 rounded-xl transition">
-                            خروج
-                        </button>
-                    </div>
-                </div>
 
-                <div class="glass-card rounded-3xl p-5 sm:p-6">
-                    <div class="flex items-center justify-between mb-4">
-                        <h3 class="text-lg sm:text-xl font-black text-slate-800 flex items-center gap-2">
-                            <span>🔔 الطلبات المعلقة</span>
+                    <div class="glass-card rounded-3xl p-5 sm:p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-lg sm:text-xl font-black text-slate-800 flex items-center gap-2">
+                                <span>📩 الطلبات المعلقة</span>
+                            </h3>
                             <span class="bg-rose-600 text-white text-xs font-black px-2.5 py-0.5 rounded-full">${pendingRequests.length}</span>
-                        </h3>
+                        </div>
+
+                        ${pendingRequests.length === 0 ? `
+                            <div class="bg-slate-50 border border-dashed border-slate-300 rounded-2xl p-6 text-center text-slate-500 text-sm font-bold">
+                                ✨ لا توجد طلبات معلقة حالياً
+                            </div>
+                        ` : `
+                            <div class="space-y-3">
+                                ${pendingRequests.map(req => {
+                                    const emp = appState.employees[req.employeeKey];
+                                    const empAnimalId = ensureUserAnimal(emp || {});
+                                    const isAtt = req.type === 'attendance';
+                                    const reqDateKey = normalizeDateKey(req);
+                                    const isOlderDay = reqDateKey && reqDateKey !== todayKey;
+                                    return `
+                                        <div class="bg-white border ${isOlderDay ? 'border-amber-300' : 'border-slate-200'} rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                            <div class="flex items-center gap-3.5">
+                                                ${getWorkerAvatarSVG(empAnimalId, Boolean(emp && isEmployeeApprovedToday(emp)), 64)}
+                                                <div>
+                                                    <div class="flex items-center gap-2 flex-wrap">
+                                                        <span class="font-black text-slate-900 text-base">${req.employeeName}</span>
+                                                        <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${isAtt ? 'bg-emerald-100 text-emerald-800' : 'bg-indigo-100 text-indigo-800'}">
+                                                            ${isAtt ? '✋ طلب تسجيل حضور (+1 يوم عمل)' : `⏱️ ساعات إضافية (${req.hours} ساعة)`}
+                                                        </span>
+                                                        ${isOlderDay ? `<span class="text-[11px] font-extrabold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">تاريخ الطلب: ${req.dateLabel || reqDateKey}</span>` : ''}
+                                                    </div>
+                                                    <p class="text-slate-500 text-xs mt-1">${req.reason || ''} · ${req.dateLabel || ''}</p>
+                                                </div>
+                                            </div>
+                                            <div class="flex items-center gap-2 w-full sm:w-auto">
+                                                <button onclick="handleManagerDecision('${req.id}', 'approved')" class="flex-1 sm:flex-initial bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black px-4 py-2.5 rounded-xl transition cursor-pointer">
+                                                    ✓ موافقة
+                                                </button>
+                                                <button onclick="handleManagerDecision('${req.id}', 'rejected')" class="flex-1 sm:flex-initial bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-black px-4 py-2.5 rounded-xl transition cursor-pointer">
+                                                    ✕ رفض
+                                                </button>
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        `}
                     </div>
 
-                    ${pendingRequests.length === 0 ? `
-                        <div class="bg-slate-50 border border-dashed border-slate-300 rounded-2xl p-8 text-center text-slate-500 font-medium">
-                            لا توجد طلبات معلقة حالياً. 👍
-                        </div>
-                    ` : `
-                        <div class="space-y-3">
-                            ${pendingRequests.map(req => {
-                                const emp = appState.employees[req.employeeKey];
-                                const empAnimalId = ensureUserAnimal(emp || {});
-                                const isAtt = req.type === 'attendance';
-                                return `
-                                <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                                    <div class="flex items-center gap-3.5">
-                                        ${getWorkerAvatarSVG(empAnimalId, Boolean(emp?.attendanceApproved), 64)}
-                                        <div>
-                                            <div class="flex items-center gap-2 flex-wrap">
-                                                <span class="font-black text-slate-900 text-base">${req.employeeName}</span>
-                                                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${isAtt ? 'bg-blue-100 text-blue-800' : 'bg-purple-100 text-purple-800'}">
-                                                    ${isAtt ? 'طلب تسجيل حضور (+1 يوم عمل)' : `ساعات إضافية (+${req.hours} س)`}
-                                                </span>
-                                            </div>
-                                            <p class="text-slate-500 text-xs mt-1">${req.reason} • ${req.dateLabel || ''} (${req.timestamp})</p>
-                                        </div>
-                                    </div>
-                                    <div class="flex items-center gap-2 w-full sm:w-auto">
-                                        <button onclick="handleManagerDecision('${req.id}', 'approved')" class="flex-1 sm:flex-initial bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-2.5 rounded-xl shadow transition active:scale-95">
-                                            ✓ موافقة
-                                        </button>
-                                        <button onclick="handleManagerDecision('${req.id}', 'rejected')" class="flex-1 sm:flex-initial bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold px-4 py-2.5 rounded-xl transition active:scale-95">
-                                            ✕ رفض
-                                        </button>
-                                    </div>
-                                </div>`;
-                            }).join('')}
-                        </div>
-                    `}
-                </div>
-
-                <div class="glass-card rounded-3xl p-5 sm:p-6">
                     ${buildCalendarHTML({ mode: 'manager' })}
-                </div>
-
-                <div class="glass-card rounded-3xl p-5 sm:p-6">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-                        <h3 class="text-lg sm:text-xl font-black text-slate-800">🐾 طاقم العمل وأيام العمل (${employeesList.length})</h3>
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <button onclick="exportWhatsAppReport()" class="text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl shadow-sm transition active:scale-95">
-                                📲 نسخ تقرير الواتساب
-                            </button>
-                            <button onclick="startNewWorkDay()" class="text-xs font-extrabold bg-slate-800 hover:bg-slate-900 text-amber-400 px-3.5 py-2 rounded-xl shadow-sm transition active:scale-95">
-                                🔄 بدء يوم جديد
-                            </button>
+                    <div class="glass-card rounded-3xl p-5 sm:p-6">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                            <h3 class="text-lg sm:text-xl font-black text-slate-800">👷‍♂️ طاقم العمل وأيام العمل (${employeesList.length})</h3>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <button onclick="exportWhatsAppReport()" class="text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl transition cursor-pointer">
+                                    📋 نسخ تقرير الواتساب
+                                </button>
+                                <button onclick="startNewWorkDay()" class="text-xs font-extrabold bg-slate-800 hover:bg-slate-900 text-white px-3.5 py-2 rounded-xl transition cursor-pointer">
+                                    🌅 بدء يوم جديد
+                                </button>
+                            </div>
                         </div>
-                    </div>
 
-                    ${employeesList.length === 0 ? `
-                        <p class="text-slate-500 text-sm text-center py-6 bg-slate-50 rounded-2xl">لم يقم أي موظف بتسجيل الدخول بعد.</p>
-                    ` : `
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            ${employeesList.map(([key, emp]) => {
-                                const isJustUpgraded = upgradedEmployeeKey === key;
-                                const daysCount = emp.totalWorkDays || (emp.workHistory ? emp.workHistory.length : 0);
-                                const extraHoursCount = emp.totalExtraHours || 0;
-                                const empAnimalId = ensureUserAnimal(emp);
-                                const empAnimal = getAnimalById(empAnimalId);
-                                return `
-                                <div id="emp-card-${key}" class="bg-white border ${emp.attendanceApproved ? 'border-amber-400 bg-amber-50/20' : 'border-slate-200'} rounded-2xl p-4 flex flex-col justify-between gap-3 shadow-sm transition-all">
-                                    <div class="flex items-center gap-3.5">
-                                        <div class="shrink-0">
-                                            ${getWorkerAvatarSVG(empAnimalId, emp.attendanceApproved, 76, isJustUpgraded ? 'upgrade-pop' : '')}
-                                        </div>
-                                        <div class="flex-1 min-w-0">
-                                            <h4 class="font-black text-slate-900 text-base truncate">${emp.name}</h4>
-                                            <p class="text-xs text-slate-500 mt-0.5">${empAnimal.emoji} ${empAnimal.name} • <span dir="ltr">${emp.phone}</span></p>
-                                            <div class="mt-2 flex flex-wrap gap-1.5">
-                                                ${emp.attendanceApproved ? `
-                                                    <span class="text-[11px] font-extrabold bg-amber-400 text-slate-900 px-2.5 py-0.5 rounded-full">
-                                                        🪖 حاضر اليوم (خوذة)
-                                                    </span>
-                                                ` : `
-                                                    <span class="text-[11px] font-bold bg-slate-200 text-slate-700 px-2.5 py-0.5 rounded-full">
-                                                        ⏳ بانتظار حضور اليوم
-                                                    </span>
-                                                `}
+                        ${employeesList.length === 0 ? `
+                            <p class="text-slate-500 text-sm text-center py-6 bg-slate-50 rounded-2xl">لا يوجد موظفون مسجلون بعد.</p>
+                        ` : `
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                ${employeesList.map(([key, emp]) => {
+                                    const isJustUpgraded = upgradedEmployeeKey === key;
+                                    const dayscount = emp.totalWorkDays || (emp.workHistory ? emp.workHistory.length : 0);
+                                    const extrahoursCount = emp.totalExtraHours || 0;
+                                    const empAnimalId = ensureUserAnimal(emp);
+                                    const empAnimal = getAnimalById(empAnimalId);
+                                    const approvedToday = isEmployeeApprovedToday(emp);
+                                    return `
+                                        <div id="emp-card-${key}" class="bg-white border ${approvedToday ? 'border-amber-300' : 'border-slate-200'} rounded-2xl p-4 shadow-sm flex flex-col justify-between gap-3">
+                                            <div class="flex items-center gap-3.5">
+                                                <div class="shrink-0">
+                                                    ${getWorkerAvatarSVG(empAnimalId, approvedToday, 76, isJustUpgraded ? 'upgrade-pop' : '')}
+                                                </div>
+                                                <div class="flex-1 min-w-0">
+                                                    <h4 class="font-black text-slate-900 text-base truncate">${emp.name}</h4>
+                                                    <p class="text-xs text-slate-500 mt-0.5">${empAnimal.emoji} ${empAnimal.name}</p>
+                                                    <div class="mt-2 flex flex-wrap gap-1.5">
+                                                        ${approvedToday ? `
+                                                            <span class="text-[11px] font-extrabold bg-amber-400 text-slate-950 px-2.5 py-0.5 rounded-full">
+                                                                🦺 حاضر اليوم (خوذة)
+                                                            </span>
+                                                        ` : `
+                                                            <span class="text-[11px] font-bold bg-slate-200 text-slate-700 px-2.5 py-0.5 rounded-full">
+                                                                ⏳ بانتظار حضور اليوم
+                                                            </span>
+                                                        `}
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                                                <div class="flex items-center gap-2 text-xs font-extrabold">
+                                                    <span class="bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-lg">${dayscount} يوم</span>
+                                                    <span class="bg-indigo-100 text-indigo-800 px-2.5 py-1 rounded-lg">${extrahoursCount} ساعة</span>
+                                                </div>
+                                                <button onclick="openEmployeeHistoryModal('${key}')" class="text-xs font-extrabold text-indigo-700 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-xl transition cursor-pointer">
+                                                    📅 سجل وكاليندر العامل
+                                                </button>
                                             </div>
                                         </div>
-                                    </div>
-
-                                    <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                                        <div class="flex items-center gap-2 text-xs font-extrabold">
-                                            <span class="bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-lg">📅 ${daysCount} يوم</span>
-                                            <span class="bg-indigo-100 text-indigo-800 px-2.5 py-1 rounded-lg">⏱️ ${extraHoursCount} س</span>
-                                        </div>
-                                        <button onclick="openEmployeeHistoryModal('${key}')" class="text-xs font-extrabold text-slate-700 hover:text-indigo-700 bg-slate-100 hover:bg-indigo-50 px-3 py-1.5 rounded-lg transition">
-                                            📋 سجل وكاليندر العامل
-                                        </button>
-                                    </div>
-                                </div>`;
-                            }).join('')}
-                        </div>
-                    `}
+                                    `;
+                                }).join('')}
+                            </div>
+                        `}
+                    </div>
                 </div>
-            </div>`;
+            `;
 
             if (upgradedEmployeeKey) {
                 setTimeout(() => {
@@ -1777,7 +1798,7 @@
             if (!req) return;
 
             const emp = appState.employees[req.employeeKey];
-            const { fullLabel, timeStr, dateKey } = formatDateParts();
+            const { fullLabel, timeStr, dateKey } = formatDateParts(new Date());
 
             req.status = decision;
             req.approvedBy = currentSession.userName;
@@ -1795,6 +1816,7 @@
                         approvedBy: currentSession.userName
                     });
                     emp.attendanceApproved = true;
+                    emp.approvedDateKey = req.dateKey || dateKey;
                     emp.workHistory = workHistory;
                     emp.totalWorkDays = workHistory.length;
                     upgradedKey = req.employeeKey;
@@ -1815,31 +1837,41 @@
 
             const synced = await saveState();
             if (!synced) {
-                showToast('حُفظ القرار على هذا الجهاز، لكن لم تتم مزامنته مع الفريق.', 'error');
+                showToast('⚠️ حُفظ القرار على هذا الجهاز لكن لم تتم مزامنته مع الفريق', 'error');
                 renderManagerDashboard();
                 return;
             }
 
             playPostActionCinematics(() => {
-                showToast(decision === 'approved' ? 'تمت الموافقة واعتماد السجل بنجاح! 🎉' : 'تم رفض الطلب.', decision === 'approved' ? 'success' : 'info');
+                showToast(
+                    decision === 'approved'
+                        ? '✅ تمت الموافقة واعتماد السجل بنجاح!'
+                        : '❌ تم رفض الطلب',
+                    decision === 'approved' ? 'success' : 'info'
+                );
                 renderManagerDashboard(upgradedKey);
             });
         }
 
-                 async function startNewWorkDay() {
-         Object.values(appState.employees).forEach(emp => {
-             emp.attendanceApproved = false;
-         });
-         const synced = await saveState();
-         if (!synced) {
-             showToast('تم تصفير اليوم محلياً لكن تعذرت المزامنة مع السحابة، تأكد من رمز المدير.', 'error');
-         } else {
-             showToast('تم بدء يوم عمل جديد ومزامنته مع الجميع 🌅', 'success');
-         }
-         renderManagerDashboard();
-                 }
-
-        
+        async function startNewWorkDay() {
+            const todayKey = getTodayDateKey();
+            Object.values(appState.employees).forEach(emp => {
+                emp.attendanceApproved = false;
+                emp.approvedDateKey = null;
+            });
+            appState.requests.forEach(r => {
+                if (r.status === 'pending' && normalizeDateKey(r) !== todayKey) {
+                    r.status = 'expired';
+                }
+            });
+            const synced = await saveState();
+            if (!synced) {
+                showToast('⚠️ تم تصفير اليوم محلياً لكن تعذرت المزامنة مع السحابة، تأكد من رمز المدير', 'error');
+            } else {
+                showToast('🌅 تم بدء يوم عمل جديد ومزامنته مع الجميع', 'success');
+            }
+            renderManagerDashboard();
+        }
 
         function exportWhatsAppReport() {
             const { fullLabel } = formatDateParts();
