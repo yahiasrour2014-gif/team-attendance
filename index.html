@@ -1839,14 +1839,20 @@
             });
         }
 
-        function startNewWorkDay() {
-            Object.values(appState.employees).forEach(emp => {
-                emp.attendanceApproved = false;
-            });
-            saveState();
-            showToast('تم بدء يوم عمل جديد مع الاحتفاظ بجميع أيام العمل السابقة في الكاليندر 🔄', 'success');
-            renderManagerDashboard();
-        }
+                 async function startNewWorkDay() {
+         Object.values(appState.employees).forEach(emp => {
+             emp.attendanceApproved = false;
+         });
+         const synced = await saveState();
+         if (!synced) {
+             showToast('تم تصفير اليوم محلياً لكن تعذرت المزامنة مع السحابة، تأكد من رمز المدير.', 'error');
+         } else {
+             showToast('تم بدء يوم عمل جديد ومزامنته مع الجميع 🌅', 'success');
+         }
+         renderManagerDashboard();
+                 }
+
+        
 
         function exportWhatsAppReport() {
             const { fullLabel } = formatDateParts();
