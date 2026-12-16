@@ -499,7 +499,7 @@
             }, 3000);
         }
 
-            const TWENTY_ANIMALS = [
+                    const TWENTY_ANIMALS = [
             { id: 'eng_1', name: 'مهندس موقع', emoji: '👷‍♂️', fur: '#f1c27d', furDark: '#c68642', inner: '#ffe0bd', accent: '#f59e0b', hair: '#1e293b', hairStyle: 'short' },
             { id: 'tech_1', name: 'فني صيانة', emoji: '🛠️', fur: '#e0ac69', furDark: '#9c6633', inner: '#f5cfa0', accent: '#0284c7', hair: '#0f172a', hairStyle: 'cap' },
             { id: 'sup_1', name: 'مشرف ميداني', emoji: '🧑‍💼', fur: '#ffdbac', furDark: '#c78c59', inner: '#ffebd2', accent: '#2563eb', hair: '#1f2937', hairStyle: 'side' },
@@ -577,11 +577,12 @@
                 <path d="M44.5 55 Q50 59 55.5 55" stroke="#9f1239" stroke-width="2" fill="none" stroke-linecap="round"/>
             `;
         }
-        
+
         function updateTopMascot() {
             const svgBox = document.getElementById('top-mascot-svg');
             const badgeBox = document.getElementById('top-mascot-badge');
             const shuffleBtn = document.getElementById('top-mascot-shuffle-btn');
+            if (!svgBox || !badgeBox || !shuffleBtn) return;
 
             if (!currentSession.guestAnimalId) {
                 currentSession.guestAnimalId = pickRandomAnimalId();
@@ -596,52 +597,51 @@
                 activeAnimalId = ensureUserAnimal(mgr);
                 const an = getAnimalById(activeAnimalId);
                 outfitMode = 'suit';
-                badgeText = `👔 المدير: ${an.emoji} ${an.name} ببدلة`;
+                badgeText = `👔 بدلة ${an.name} ${an.emoji} · المدير`;
                 shuffleBtn.classList.add('hidden');
             } else if (currentSession.role === 'employee' && currentSession.userKey) {
                 const emp = appState.employees[currentSession.userKey];
                 activeAnimalId = ensureUserAnimal(emp);
                 const an = getAnimalById(activeAnimalId);
                 outfitMode = 'work';
-                badgeText = `🪖 العامل: ${an.emoji} ${an.name} بزي العمل`;
+                badgeText = `🦺 بزي العمل ${an.name} ${an.emoji} · العامل`;
                 shuffleBtn.classList.add('hidden');
             } else {
                 const an = getAnimalById(activeAnimalId);
                 outfitMode = 'work';
-                badgeText = `🪖 ${an.emoji} ${an.name} بزي العمل`;
+                badgeText = `${an.emoji} ${an.name} · بزي العمل`;
                 shuffleBtn.classList.remove('hidden');
             }
 
             const animal = getAnimalById(activeAnimalId);
-
             svgBox.innerHTML = `
-            <svg width="96" height="90" viewBox="0 0 110 100">
-                <path class="mascot-tail" d="M 72 68 Q 96 52 92 34 Q 89 26 83 33 Q 85 48 69 62"
-                    fill="${animal.fur}" stroke="${animal.furDark}" stroke-width="2" stroke-linecap="round"/>
+                <svg width="96" height="90" viewBox="0 0 110 100">
+                    <path class="mascot-tail" d="M 72 68 Q 96 52 92 34 Q 89 26 83 33 Q 85 48 69 62"
+                        fill="${animal.fur}" stroke="${animal.furDark}" stroke-width="2" stroke-linecap="round"/>
 
-                ${outfitMode === 'suit' ? `
-                    <path d="M 27 89 C 29 61, 71 61, 73 89 Z" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
-                    <polygon points="43,62 57,62 50,80" fill="#ffffff"/>
-                    <polygon points="48,62 52,62 53.5,77 50,83 46.5,77" fill="#dc2626"/>
-                ` : `
-                    <path d="M 27 89 C 29 61, 71 61, 73 89 Z" fill="#f97316" stroke="#c2410c" stroke-width="2"/>
-                    <polygon points="43,62 57,62 50,76" fill="#1d4ed8"/>
-                    <rect x="36" y="64" width="5" height="24" fill="#fef08a"/>
-                    <rect x="59" y="64" width="5" height="24" fill="#fef08a"/>
-                    <rect x="30" y="79" width="40" height="4.5" fill="#fef08a"/>
-                `}
+                    ${outfitMode === 'suit' ? `
+                        <path d="M 27 89 C 29 61, 71 61, 73 89 Z" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+                        <polygon points="43,62 57,62 50,80" fill="#ffffff"/>
+                        <polygon points="48,62 52,62 53.5,77 50,83 46.5,77" fill="#dc2626"/>
+                    ` : `
+                        <path d="M 27 89 C 29 61, 71 61, 73 89 Z" fill="#f97316" stroke="#c2410c" stroke-width="2"/>
+                        <polygon points="43,62 57,62 50,76" fill="#1d4ed8"/>
+                        <rect x="36" y="64" width="5" height="24" fill="#fef08a"/>
+                        <rect x="59" y="64" width="5" height="24" fill="#fef08a"/>
+                        <rect x="30" y="79" width="40" height="4.5" fill="#fef08a"/>
+                    `}
 
-                <ellipse cx="39" cy="89" rx="7.5" ry="4.5" fill="${animal.furDark}"/>
-                <ellipse cx="61" cy="89" rx="7.5" ry="4.5" fill="${animal.furDark}"/>
+                    <ellipse cx="39" cy="89" rx="7.5" ry="4.5" fill="${animal.furDark}"/>
+                    <ellipse cx="61" cy="89" rx="7.5" ry="4.5" fill="${animal.furDark}"/>
 
-                ${getAnimalHeadSVG(animal, true)}
+                    ${getAnimalHeadSVG(animal, true)}
 
-                ${outfitMode === 'work' ? `
-                    <path d="M 31 35 C 31 15, 69 15, 69 35 Z" fill="#facc15" stroke="#ca8a04" stroke-width="1.6"/>
-                    <rect x="46.5" y="16" width="7" height="17" rx="2.5" fill="#eab308"/>
-                    <rect x="25" y="34" width="50" height="4.5" rx="2.2" fill="#eab308"/>
-                ` : ''}
-            </svg>`;
+                    ${outfitMode === 'work' ? `
+                        <path d="M 31 35 C 31 15, 69 15, 69 35 Z" fill="#facc15" stroke="#ca8a04" stroke-width="1.6"/>
+                        <rect x="46.5" y="16" width="7" height="17" rx="2.5" fill="#eab308"/>
+                        <rect x="25" y="34" width="50" height="4.5" rx="2.2" fill="#eab308"/>
+                    ` : ''}
+                </svg>`;
 
             badgeBox.textContent = badgeText;
         }
@@ -651,7 +651,7 @@
             currentSession.guestAnimalId = pickRandomAnimalId(null, currentSession.guestAnimalId);
             updateTopMascot();
             const an = getAnimalById(currentSession.guestAnimalId);
-            showToast(`${an.emoji} تم التبديل إلى ${an.name} بملابس العمل والخوذة!`, 'info');
+            showToast(`تم التبديل إلى ${an.name} ${an.emoji} بملابس العمل والخوذة!`, 'info');
         }
 
         function handleTopMascotTap() {
@@ -664,8 +664,8 @@
                 const an = getAnimalById(ensureUserAnimal(rec));
                 showToast(
                     currentSession.role === 'manager'
-                        ? `${an.emoji} ${an.name} يرتدي البدلة الرسمية في خدمة الإدارة!`
-                        : `${an.emoji} ${an.name} جاهز في موقع العمل بالخوذة والسترة!`,
+                        ? `${an.name} ${an.emoji} يرتدي البدلة الرسمية في خدمة الإدارة`
+                        : `${an.name} ${an.emoji} جاهز في موقع العمل بالخوذة والسترة`,
                     'info'
                 );
             }
@@ -674,36 +674,36 @@
         function getManagerAvatarSVG(animalId, size = 82) {
             const animal = getAnimalById(animalId);
             return `
-            <svg width="${size}" height="${size}" viewBox="0 0 100 100" class="drop-shadow-md">
-                <circle cx="50" cy="50" r="47" fill="#eef2ff" stroke="#4338ca" stroke-width="3"/>
-                <path d="M 20 94 C 22 69, 78 69, 80 94 Z" fill="#1e293b"/>
-                <polygon points="41,70 59,70 50,89" fill="#ffffff"/>
-                <polygon points="47.5,70 52.5,70 54,86 50,92 46,86" fill="#dc2626"/>
-                ${getAnimalHeadSVG(animal, false)}
-            </svg>`;
+                <svg width="${size}" height="${size}" viewBox="0 0 100 100" class="drop-shadow-md">
+                    <circle cx="50" cy="50" r="47" fill="#eef2ff" stroke="#4338ca" stroke-width="3"/>
+                    <path d="M 20 94 C 22 69, 78 69, 80 94 Z" fill="#1e293b"/>
+                    <polygon points="41,70 59,70 50,89" fill="#ffffff"/>
+                    <polygon points="47.5,70 52.5,70 54,86 50,92 46,86" fill="#dc2626"/>
+                    ${getAnimalHeadSVG(animal, false)}
+                </svg>`;
         }
 
         function getWorkerAvatarSVG(animalId, hasWorkOutfit, size = 88, extraClass = '') {
             const animal = getAnimalById(animalId);
             return `
-            <svg width="${size}" height="${size}" viewBox="0 0 100 100" class="drop-shadow-md ${extraClass}">
-                <circle cx="50" cy="50" r="47" fill="${hasWorkOutfit ? '#fef9c3' : '#f1f5f9'}" stroke="${hasWorkOutfit ? '#eab308' : '#94a3b8'}" stroke-width="3"/>
-                ${hasWorkOutfit ? `
-                    <path d="M 20 94 C 22 69, 78 69, 80 94 Z" fill="#f97316"/>
-                    <polygon points="42,70 58,70 50,82" fill="#1d4ed8"/>
-                    <rect x="34" y="71" width="6" height="23" fill="#fef08a"/>
-                    <rect x="60" y="71" width="6" height="23" fill="#fef08a"/>
-                    <rect x="25" y="82" width="50" height="5" fill="#fef08a"/>
-                ` : `
-                    <path d="M 22 94 C 24 71, 76 71, 78 94 Z" fill="#64748b"/>
-                `}
-                ${getAnimalHeadSVG(animal, false)}
-                ${hasWorkOutfit ? `
-                    <path d="M 31 35 C 31 16, 69 16, 69 35 Z" fill="#facc15" stroke="#ca8a04" stroke-width="1.5"/>
-                    <rect x="46.5" y="17" width="7" height="16" rx="2.5" fill="#eab308"/>
-                    <rect x="26" y="34" width="48" height="4.5" rx="2.2" fill="#eab308"/>
-                ` : ''}
-            </svg>`;
+                <svg width="${size}" height="${size}" viewBox="0 0 100 100" class="drop-shadow-md ${extraClass}">
+                    <circle cx="50" cy="50" r="47" fill="${hasWorkOutfit ? '#fef9c3' : '#f1f5f9'}" stroke="${hasWorkOutfit ? '#eab308' : '#94a3b8'}" stroke-width="3"/>
+                    ${hasWorkOutfit ? `
+                        <path d="M 20 94 C 22 69, 78 69, 80 94 Z" fill="#f97316"/>
+                        <polygon points="42,70 58,70 50,82" fill="#1d4ed8"/>
+                        <rect x="31" y="72" width="5" height="22" fill="#fef08a"/>
+                        <rect x="64" y="72" width="5" height="22" fill="#fef08a"/>
+                        <rect x="24" y="84" width="52" height="4.5" fill="#fef08a"/>
+                    ` : `
+                        <path d="M 22 94 C 24 72, 76 72, 78 94 Z" fill="#64748b"/>
+                    `}
+                    ${getAnimalHeadSVG(animal, false)}
+                    ${hasWorkOutfit ? `
+                        <path d="M 31 35 C 31 16, 69 16, 69 35 Z" fill="#facc15" stroke="#ca8a04" stroke-width="1.5"/>
+                        <rect x="46.5" y="17" width="7" height="17" rx="2.5" fill="#eab308"/>
+                        <rect x="26" y="34" width="48" height="4.5" rx="2.2" fill="#eab308"/>
+                    ` : ''}
+                </svg>`;
         }
 
         function triggerCelebrationExplosion(anchorEl = null) {
@@ -737,14 +737,13 @@
             const animal = getAnimalById(animalId);
 
             greetEl.textContent = greetingText;
-            titleEl.textContent = `${animal.emoji} ${animal.name} يجهّز ملابس العمل...`;
+            titleEl.textContent = `${animal.name} ${animal.emoji} يجهّز ملابس العمل...`;
             stage.innerHTML = getWorkerAvatarSVG(animalId, false, 130);
-
             overlay.classList.remove('hidden');
             overlay.classList.add('flex');
 
             setTimeout(() => {
-                titleEl.textContent = `ارتدى ${animal.name} ملابس العمل والخوذة! 🪖`;
+                titleEl.textContent = `${animal.name} ${animal.emoji} ارتدى ملابس العمل والخوذة! 🦺👷‍♂️`;
                 stage.innerHTML = `
                     <div class="relative flex items-center justify-center">
                         ${getWorkerAvatarSVG(animalId, true, 136, 'vest-snap')}
@@ -762,6 +761,7 @@
                 if (typeof onComplete === 'function') onComplete();
             }, 1750);
         }
+        
 
         // ================= 4. المشاهد السينمائية بعد كل عملية (سيارة السافانا + الوجه الأسود) =================
         function playPostActionCinematics(afterCallback) {
